@@ -607,3 +607,5 @@ DataHora,Ativo,Preco,RSI,Score,Veredito,LSTM_variacao,LSTM_tendencia,Macro_Score
 2026-11-29 01:03:32,ETH,9270.45,31.2,-1,🟡 AGUARDAR,6.42,📈 ALTA,2,-1,RSI 31 sobrevendido (atenuado) | SMA9<SMA21 | Abaixo SMA50 | MACD- | Penalidade tendência | Macro +2 | LSTM +6.4% | MTF BAIXA (3/3) [maior:↓ medio:↓ menor:↓],,,,,,,
 2026-11-29 05:00:46,BTC,334823.96,20.2,2,🟡 AGUARDAR,28.14,📈 ALTA,2,-1,RSI 20 sobrevendido | SMA9<SMA21 | Abaixo SMA50 | MACD- | Macro +2 | LSTM +28.1% | MTF BAIXA (3/3) [maior:↓ medio:↓ menor:↓],,,,,,,
 2026-11-29 05:00:46,ETH,9274.63,11.4,2,🟡 AGUARDAR,6.11,📈 ALTA,2,-1,RSI 11 sobrevendido | SMA9<SMA21 | Abaixo SMA50 | MACD- | Macro +2 | LSTM +6.1% | MTF BAIXA (3/3) [maior:↓ medio:↓ menor:↓],,,,,,,
+2026-11-29 11:15:41,BTC,331501.91,13.4,2,🟡 AGUARDAR,29.41,📈 ALTA,2,-1,RSI 13 sobrevendido | SMA9<SMA21 | Abaixo SMA50 | MACD- | Macro +2 | LSTM +29.4% | MTF BAIXA (3/3) [maior:↓ medio:↓ menor:↓],,,,,,,
+2026-11-29 11:15:41,ETH,9168.97,9.3,2,🟡 AGUARDAR,7.17,📈 ALTA,2,-1,RSI 9 sobrevendido | SMA9<SMA21 | Abaixo SMA50 | MACD- | Macro +2 | LSTM +7.2% | MTF BAIXA (3/3) [maior:↓ medio:↓ menor:↓],,,,,,,
