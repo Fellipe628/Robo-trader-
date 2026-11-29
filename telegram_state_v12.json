@@ -1,20 +1,20 @@
 {
   "offset": 0,
   "pausado": false,
-  "ultimo_ciclo": "29/11/2026 01:03",
-  "ultimo_resumo_v14": "2026-11-29-0",
+  "ultimo_ciclo": "29/11/2026 05:00",
+  "ultimo_resumo_v14": "2026-11-29-1",
   "planos_v15": {
     "BTC": {
       "status": "OBSERVACAO",
-      "dia": "2026-11-28",
-      "gatilho": 336782.4232,
-      "preco": 334458.39
+      "dia": "2026-11-29",
+      "gatilho": 336102.7762,
+      "preco": 334823.96
     },
     "ETH": {
       "status": "OBSERVACAO",
-      "dia": "2026-11-28",
-      "gatilho": 9355.1997,
-      "preco": 9278.81
+      "dia": "2026-11-29",
+      "gatilho": 9325.4013,
+      "preco": 9274.63
     },
     "PETR4": {
       "status": "CANCELADO",
