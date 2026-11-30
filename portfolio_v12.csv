@@ -1,2 +1,3 @@
 ID,Ativo,Tipo,Data_Compra,Preco_Compra,Qtd,Qtd_Restante,Data_Venda,Preco_Venda,Lucro_R$,Lucro_%,Status,Alvo,Stop_Inicial,Stop_Atual,Perfil,Motivo
 1,ABEV3,Ação,2026-11-27 18:48,16.26,3.0,3.0,,,,,ABERTO,17.18,15.8,15.8,equilibrado,
+2,WEGE3,Ação,2026-11-30 12:40,49.87,1.0,1.0,,,,,ABERTO,54.7,47.46,47.46,equilibrado,
