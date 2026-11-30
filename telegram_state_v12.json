@@ -1,8 +1,8 @@
 {
   "offset": 0,
   "pausado": false,
-  "ultimo_ciclo": "30/11/2026 12:39",
-  "ultimo_resumo_v14": "2026-11-30-3",
+  "ultimo_ciclo": "30/11/2026 18:36",
+  "ultimo_resumo_v14": "2026-11-30-4",
   "planos_v15": {
     "BTC": {
       "status": "CANCELADO",
@@ -17,10 +17,10 @@
       "dia": "2026-11-27"
     },
     "ITUB4": {
-      "status": "OBSERVACAO",
+      "status": "CONFIRMADO",
       "dia": "2026-11-30",
-      "gatilho": 43.0327,
-      "preco": 42.73
+      "gatilho": 43.7041,
+      "preco": 43.41
     },
     "BBAS3": {
       "status": "OBSERVACAO",
@@ -29,22 +29,28 @@
       "preco": 16.9
     },
     "ITSA4": {
-      "status": "OBSERVACAO",
+      "status": "CONFIRMADO",
       "dia": "2026-11-30",
-      "gatilho": 14.1804,
-      "preco": 14.09
+      "gatilho": 14.367,
+      "preco": 14.28
     },
     "BBDC4": {
-      "status": "CANCELADO",
-      "dia": "2026-11-18"
+      "status": "OBSERVACAO",
+      "dia": "2026-11-30",
+      "gatilho": 16.0657,
+      "preco": 15.92
     },
     "B3SA3": {
-      "status": "CANCELADO",
-      "dia": "2026-11-16"
+      "status": "OBSERVACAO",
+      "dia": "2026-11-30",
+      "gatilho": 17.3441,
+      "preco": 17.16
     },
     "PRIO3": {
-      "status": "CANCELADO",
-      "dia": "2026-11-25"
+      "status": "OBSERVACAO",
+      "dia": "2026-11-30",
+      "gatilho": 63.5214,
+      "preco": 63.0
     },
     "VALE3": {
       "status": "OBSERVACAO",
