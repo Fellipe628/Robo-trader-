@@ -653,3 +653,5 @@ DataHora,Ativo,Preco,RSI,Score,Veredito,LSTM_variacao,LSTM_tendencia,Macro_Score
 2026-11-30 23:57:24,ETH,9259.64,54.9,2,🟡 AGUARDAR,5.29,📈 ALTA,2,-1,RSI 55 neutro | SMA9>SMA21 | Abaixo SMA50 | MACD+ | Penalidade tendência | Macro +2 | LSTM +5.3% | MTF BAIXA (2/3) [maior:↓ medio:↑ menor:↓],,,,,,,
 2026-12-01 03:33:55,BTC,336122.91,57.0,6,🟢 COMPRAR,3.33,📈 ALTA,2,1,RSI 57 alto | SMA9>SMA21 | Acima SMA50 | MACD+ | Macro +2 | LSTM +3.3% | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],,,,,,,
 2026-12-01 03:33:55,ETH,9469.07,62.4,5,🟢 COMPRAR,2.99,📈 ALTA,2,1,RSI 62 alto | SMA9>SMA21 | Acima SMA50 | MACD+ | Banda sup | Macro +2 | LSTM +3.0% | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],,,,,,,
+2026-12-01 09:17:06,BTC,338357.08,60.1,6,🟢 COMPRAR,2.67,📈 ALTA,2,1,RSI 60 alto | SMA9>SMA21 | Acima SMA50 | MACD+ | Macro +2 | LSTM +2.7% | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],,,,,,,
+2026-12-01 09:17:06,ETH,9465.52,63.3,6,🟢 COMPRAR,3.08,📈 ALTA,2,1,RSI 63 alto | SMA9>SMA21 | Acima SMA50 | MACD+ | Macro +2 | LSTM +3.1% | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],,,,,,,
