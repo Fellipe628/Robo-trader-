@@ -1,8 +1,8 @@
 {
   "offset": 0,
   "pausado": false,
-  "ultimo_ciclo": "01/12/2026 13:38",
-  "ultimo_resumo_v14": "2026-12-01-3",
+  "ultimo_ciclo": "01/12/2026 20:09",
+  "ultimo_resumo_v14": "2026-12-01-5",
   "planos_v15": {
     "BTC": {
       "status": "CONFIRMADO",
@@ -21,10 +21,10 @@
       "dia": "2026-11-27"
     },
     "ITUB4": {
-      "status": "CONFIRMADO",
+      "status": "OBSERVACAO",
       "dia": "2026-12-01",
-      "gatilho": 43.9952,
-      "preco": 43.71
+      "gatilho": 42.7077,
+      "preco": 42.4
     },
     "BBAS3": {
       "status": "OBSERVACAO",
@@ -33,10 +33,10 @@
       "preco": 16.99
     },
     "ITSA4": {
-      "status": "CONFIRMADO",
+      "status": "OBSERVACAO",
       "dia": "2026-12-01",
-      "gatilho": 14.4961,
-      "preco": 14.41
+      "gatilho": 14.0737,
+      "preco": 13.98
     },
     "BBDC4": {
       "status": "OBSERVACAO",
