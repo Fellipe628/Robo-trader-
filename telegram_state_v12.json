@@ -1,8 +1,8 @@
 {
   "offset": 0,
   "pausado": false,
-  "ultimo_ciclo": "01/12/2026 09:17",
-  "ultimo_resumo_v14": "2026-12-01-2",
+  "ultimo_ciclo": "01/12/2026 13:38",
+  "ultimo_resumo_v14": "2026-12-01-3",
   "planos_v15": {
     "BTC": {
       "status": "CONFIRMADO",
@@ -11,10 +11,10 @@
       "preco": 336122.91
     },
     "ETH": {
-      "status": "CONFIRMADO",
+      "status": "OBSERVACAO",
       "dia": "2026-12-01",
-      "gatilho": 9512.2409,
-      "preco": 9465.52
+      "gatilho": 9522.2886,
+      "preco": 9476.77
     },
     "PETR4": {
       "status": "CANCELADO",
@@ -22,57 +22,55 @@
     },
     "ITUB4": {
       "status": "CONFIRMADO",
-      "dia": "2026-11-30",
-      "gatilho": 43.7041,
-      "preco": 43.41
+      "dia": "2026-12-01",
+      "gatilho": 43.9952,
+      "preco": 43.71
     },
     "BBAS3": {
       "status": "OBSERVACAO",
-      "dia": "2026-11-30",
-      "gatilho": 17.1141,
-      "preco": 16.9
+      "dia": "2026-12-01",
+      "gatilho": 17.2059,
+      "preco": 16.99
     },
     "ITSA4": {
       "status": "CONFIRMADO",
-      "dia": "2026-11-30",
-      "gatilho": 14.367,
-      "preco": 14.28
+      "dia": "2026-12-01",
+      "gatilho": 14.4961,
+      "preco": 14.41
     },
     "BBDC4": {
       "status": "OBSERVACAO",
-      "dia": "2026-11-30",
-      "gatilho": 16.0657,
-      "preco": 15.92
+      "dia": "2026-12-01",
+      "gatilho": 16.1798,
+      "preco": 16.04
     },
     "B3SA3": {
-      "status": "OBSERVACAO",
-      "dia": "2026-11-30",
-      "gatilho": 17.3441,
-      "preco": 17.16
+      "status": "CANCELADO",
+      "dia": "2026-12-01"
     },
     "PRIO3": {
       "status": "OBSERVACAO",
-      "dia": "2026-11-30",
-      "gatilho": 63.5214,
-      "preco": 63.0
+      "dia": "2026-12-01",
+      "gatilho": 64.6641,
+      "preco": 64.15
     },
     "VALE3": {
       "status": "OBSERVACAO",
-      "dia": "2026-11-30",
-      "gatilho": 58.5197,
-      "preco": 57.19
+      "dia": "2026-12-01",
+      "gatilho": 58.7121,
+      "preco": 58.27
     },
     "WEGE3": {
       "status": "OBSERVACAO",
-      "dia": "2026-11-30",
-      "gatilho": 50.722,
-      "preco": 49.87
+      "dia": "2026-12-01",
+      "gatilho": 50.5778,
+      "preco": 49.96
     },
     "ABEV3": {
-      "status": "CONFIRMADO",
-      "dia": "2026-11-30",
-      "gatilho": 16.3366,
-      "preco": 16.26
+      "status": "OBSERVACAO",
+      "dia": "2026-12-01",
+      "gatilho": 16.099,
+      "preco": 15.91
     }
   }
 }
