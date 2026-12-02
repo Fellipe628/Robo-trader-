@@ -1,14 +1,12 @@
 {
   "offset": 0,
   "pausado": false,
-  "ultimo_ciclo": "02/12/2026 08:33",
+  "ultimo_ciclo": "02/12/2026 11:35",
   "ultimo_resumo_v14": "2026-12-02-2",
   "planos_v15": {
     "BTC": {
-      "status": "OBSERVACAO",
-      "dia": "2026-12-02",
-      "gatilho": 338207.5559,
-      "preco": 336904.25
+      "status": "CANCELADO",
+      "dia": "2026-12-02"
     },
     "ETH": {
       "status": "OBSERVACAO",
