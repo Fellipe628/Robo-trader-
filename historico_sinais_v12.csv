@@ -681,3 +681,5 @@ DataHora,Ativo,Preco,RSI,Score,Veredito,LSTM_variacao,LSTM_tendencia,Macro_Score
 2026-12-01 20:09:37,ABEV3,15.66,47.4,4,🟢 COMPRAR,,,4,-1,RSI 47 neutro | SMA9>SMA21 | Abaixo SMA50 | MACD+ | Macro +4 | MTF BAIXA (2/3) [maior:↑ medio:↓ menor:↓],,,,,,,
 2026-12-02 01:29:00,BTC,333756.35,48.4,2,🟡 AGUARDAR,4.32,📈 ALTA,2,-1,RSI 48 neutro | SMA9>SMA21 | Abaixo SMA50 | MACD+ | Penalidade tendência | Macro +2 | LSTM +4.3% | MTF BAIXA (2/3) [maior:↓ medio:↑ menor:↓],,,,,,,
 2026-12-02 01:29:00,ETH,9278.05,51.2,2,🟡 AGUARDAR,5.37,📈 ALTA,2,-1,RSI 51 neutro | SMA9>SMA21 | Abaixo SMA50 | MACD+ | Penalidade tendência | Macro +2 | LSTM +5.4% | MTF BAIXA (2/3) [maior:↓ medio:↑ menor:↓],,,,,,,
+2026-12-02 06:46:04,BTC,333270.63,46.3,2,🟡 AGUARDAR,4.41,📈 ALTA,2,-1,RSI 46 neutro | SMA9>SMA21 | Abaixo SMA50 | MACD+ | Penalidade tendência | Macro +2 | LSTM +4.4% | MTF BAIXA (2/3) [maior:↓ medio:↑ menor:↓],,,,,,,
+2026-12-02 06:46:04,ETH,9279.39,48.0,2,🟡 AGUARDAR,5.31,📈 ALTA,2,-1,RSI 48 neutro | SMA9>SMA21 | Abaixo SMA50 | MACD+ | Penalidade tendência | Macro +2 | LSTM +5.3% | MTF BAIXA (2/3) [maior:↓ medio:↑ menor:↓],,,,,,,
