@@ -1,7 +1,7 @@
 {
   "offset": 0,
   "pausado": false,
-  "ultimo_ciclo": "03/12/2026 13:10",
+  "ultimo_ciclo": "03/12/2026 15:36",
   "ultimo_resumo_v14": "2026-12-03-3",
   "planos_v15": {
     "BTC": {
@@ -17,24 +17,22 @@
       "preco": 8946.61
     },
     "PETR4": {
-      "status": "CANCELADO",
-      "dia": "2026-12-03"
-    },
-    "ITUB4": {
       "status": "OBSERVACAO",
       "dia": "2026-12-03",
-      "gatilho": 41.6582,
-      "preco": 41.34
+      "gatilho": 41.8074,
+      "preco": 40.99
+    },
+    "ITUB4": {
+      "status": "CANCELADO",
+      "dia": "2026-12-03"
     },
     "BBAS3": {
       "status": "CANCELADO",
       "dia": "2026-12-02"
     },
     "ITSA4": {
-      "status": "OBSERVACAO",
-      "dia": "2026-12-03",
-      "gatilho": 13.7264,
-      "preco": 13.63
+      "status": "CANCELADO",
+      "dia": "2026-12-03"
     },
     "BBDC4": {
       "status": "CANCELADO",
@@ -59,10 +57,8 @@
       "dia": "2026-12-02"
     },
     "ABEV3": {
-      "status": "OBSERVACAO",
-      "dia": "2026-12-03",
-      "gatilho": 16.0697,
-      "preco": 15.9
+      "status": "CANCELADO",
+      "dia": "2026-12-03"
     }
   }
 }
