@@ -1,4 +1,4 @@
-name: Robo Trader v12 (monitoramento)
+name: Robo Trader v16 (monitoramento)
 
 on:
   workflow_dispatch:
@@ -12,16 +12,11 @@ on:
           - 'false'
           - 'true'
   schedule:
-    # Horarios UTC. Mantem a cobertura atual de monitoramento.
-    - cron: '0 6 * * *'
+    # UTC: a cada 30 minutos, e a cada 15 durante a sessão principal.
+    - cron: '0,30 0-12,20-23 * * *'
+    - cron: '*/15 13-19 * * *'
     - cron: '0 7 * * 0'
     - cron: '0 12 * * 6'
-    - cron: '0 3 * * *'
-    - cron: '0 9,10 * * *'
-    - cron: '0,30 11,12 * * *'
-    - cron: '*/15 13-19 * * *'
-    - cron: '0 20-23 * * *'
-    - cron: '0 0-1 * * *'
 
 permissions:
   contents: write
@@ -99,6 +94,7 @@ jobs:
           git config user.name "robo-trader-bot"
           git config user.email "bot@robo-trader.local"
           for arquivo in \
+            pesquisa_v16.csv \
             portfolio_v12.csv \
             historico_sinais_v12.csv \
             cooldowns_v12.csv \
