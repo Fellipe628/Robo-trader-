@@ -7,6 +7,7 @@ import os
 import time
 import requests
 import pandas as pd
+from inteligencia_v16 import avaliar, auditar
 import json
 from datetime import datetime, timezone, timedelta
 
@@ -418,51 +419,11 @@ def resumo_portfolio():
 # Avalia cada sinal somente quando houver observação posterior.
 # ==========================================
 def _avaliar_historico_sinais(df):
-    if df.empty or not {"DataHora", "Ativo", "Preco", "Veredito"}.issubset(df.columns):
-        return df
-    df = df.copy()
-    df["DataHora"] = df["DataHora"].astype(str)
-    if "DataHora_UTC" not in df.columns:
-        # Dados legados foram gerados no relógio UTC do runner GitHub.
-        df["DataHora_UTC"] = df["DataHora"]
-    for horas in (4, 24):
-        for col in (f"Preco_apos_{horas}h", f"Retorno_{horas}h_pct", f"Acerto_direcional_{horas}h"):
-            if col not in df.columns:
-                df[col] = float('nan')
-    datas = pd.to_datetime(df["DataHora_UTC"], errors="coerce", utc=True)
-    precos = pd.to_numeric(df["Preco"], errors="coerce")
-    for ativo, indices in df.groupby("Ativo", sort=False).groups.items():
-        idxs = sorted(indices, key=lambda i: (datas.loc[i] if pd.notna(datas.loc[i]) else pd.Timestamp.max.tz_localize('UTC')))
-        for pos, i in enumerate(idxs):
-            t = datas.loc[i]
-            p = precos.loc[i]
-            if pd.isna(t) or pd.isna(p) or p <= 0:
-                continue
-            for horas in (4, 24):
-                col = f"Retorno_{horas}h_pct"
-                if pd.notna(df.at[i, col]):
-                    continue
-                limite = t + pd.Timedelta(hours=horas)
-                # Primeiro preço observado APÓS o horizonte. Não é preço exato
-                # de fechamento da vela e pode estar bem depois do limite.
-                futuro = next((j for j in idxs[pos + 1:]
-                               if pd.notna(datas.loc[j]) and datas.loc[j] >= limite
-                               and pd.notna(precos.loc[j]) and precos.loc[j] > 0), None)
-                if futuro is None:
-                    continue
-                retorno = (float(precos.loc[futuro]) / float(p) - 1.0) * 100.0
-                df.at[i, f"Preco_apos_{horas}h"] = float(precos.loc[futuro])
-                df.at[i, col] = round(retorno, 4)
-                veredito = str(df.at[i, "Veredito"]).upper()
-                if "COMPRAR" in veredito or "COMPRA FORTE" in veredito:
-                    df.at[i, f"Acerto_direcional_{horas}h"] = int(retorno > 0)
-                elif "VENDER" in veredito or "VENDA FORTE" in veredito:
-                    df.at[i, f"Acerto_direcional_{horas}h"] = int(retorno < 0)
-    return df
+    return auditar(df) if not df.empty else df
 
 
 def _resumo_auditoria_sinais(df):
-    print("\n📐 AUDITORIA V13 — SINAIS OBSERVADOS (não é backtest)")
+    print("\n📐 AUDITORIA V16 — SINAIS OBSERVADOS (não é backtest)")
     for horas in (4, 24):
         col = f"Acerto_direcional_{horas}h"
         if col not in df.columns:
@@ -472,7 +433,10 @@ def _resumo_auditoria_sinais(df):
             print(f"   {horas}h: ainda sem amostra avaliada")
         else:
             print(f"   {horas}h: {len(validos)} sinais avaliados | acerto direcional {validos.mean()*100:.1f}%")
-    print("   ⚠️ Retornos sem taxas/slippage; observações podem ocorrer após o horizonte.")
+    for horas in (4, 24):
+        valores = df.get(f"LSTM_acerto_{horas}h", pd.Series(dtype=float)).dropna()
+        if len(valores): print(f"   LSTM {horas}h: {len(valores)} observações | {valores.mean()*100:.1f}% direção")
+    print("   ⚠️ Retornos sem taxas/slippage; tolerância máxima de 60 minutos após o horizonte.")
 
 
 def salvar_analise(tabela):
@@ -481,6 +445,7 @@ def salvar_analise(tabela):
     for _, row in tabela.iterrows():
         linhas.append({
             "DataHora":        agora,
+            "DataHora_UTC": agora,
             "Ativo":           row["Ativo"],
             "Preco":           row["Preço"],
             "RSI":             row["RSI"],
@@ -860,7 +825,7 @@ def calcular_contexto_macro(macro_dfs):
 
     # --- S&P 500 ---
     sp = macro_dfs.get("SP500")
-    if sp is not None and len(sp) >= 5:
+    if sp is not None and len(sp) >= 6:
         var_5d = (float(sp["close"].iloc[-1]) / float(sp["close"].iloc[-6]) - 1) * 100
         contexto["detalhes"]["SP500"] = round(var_5d, 2)
         if var_5d < -3.0:
@@ -878,7 +843,7 @@ def calcular_contexto_macro(macro_dfs):
 
     # --- Ibovespa ---
     ibov = macro_dfs.get("Ibov")
-    if ibov is not None and len(ibov) >= 5:
+    if ibov is not None and len(ibov) >= 6:
         var_5d = (float(ibov["close"].iloc[-1]) / float(ibov["close"].iloc[-6]) - 1) * 100
         contexto["detalhes"]["Ibov"] = round(var_5d, 2)
         if var_5d < -3.0:
@@ -2025,7 +1990,7 @@ def abrir_novas_posicoes(tabela, dfs, perfil=None):
             score_minimo = SCORE_MIN_ACAO + score_extra
 
         score_ativo = row.get("Score")
-        if score_ativo is not None and score_ativo < score_minimo:
+        if pd.isna(score_ativo) or score_ativo < score_minimo:
             print(f"   ⚠️ {ativo} score {score_ativo} < mínimo {score_minimo}")
             continue
 
@@ -2034,7 +1999,7 @@ def abrir_novas_posicoes(tabela, dfs, perfil=None):
         # ==========================================
         if tipo == "Cripto":
             lstm_val = row.get("LSTM_variacao")
-            if lstm_val is None or lstm_val <= LSTM_MIN_CRIPTO:
+            if pd.isna(lstm_val) or lstm_val <= LSTM_MIN_CRIPTO:
                 print(f"   🧠 {ativo} bloqueado: LSTM {lstm_val} (precisa > {LSTM_MIN_CRIPTO})")
                 continue
 
@@ -2324,6 +2289,43 @@ def monitorar_oportunidades_v15(tabela, dfs):
 # ==========================================
 # EXECUÇÃO PRINCIPAL
 # ==========================================
+def monitorar_v16(tabela, dfs):
+    estado = _carregar_tg_state()
+    planos = estado.setdefault('planos_v16', {})
+    agora = datetime.now(timezone.utc)
+    registros = []
+    for _, row in tabela.iterrows():
+        ativo = row['Ativo']; df = dfs.get(ativo)
+        q = avaliar(df, row.get('Macro_Score',0), row.get('LSTM_variacao'), row.get('MTF',0))
+        if q is None: continue
+        preco = float(row['Preço']); minimo = SCORE_MIN_CRIPTO if _e_cripto(ativo) else SCORE_MIN_ACAO
+        anterior = planos.get(ativo); status = 'SEM_PLANO'
+        if anterior and anterior['status']=='OBSERVACAO':
+            idade = (agora-datetime.fromisoformat(anterior['hora'])).total_seconds()/3600
+            if preco<=anterior['stop'] or idade>=24 or q['qualidade']<50:
+                status='CANCELADO'
+            elif preco>=anterior['gatilho'] and q['qualidade']>=75 and row['Score']>=minimo and row.get('MTF',0)>0:
+                status='CONFIRMADO' if preco<=anterior['gatilho']+.25*(anterior['gatilho']-anterior['stop']) else 'CANCELADO'
+            else: status='OBSERVACAO'
+            if status!='OBSERVACAO' and not _tg_pausado():
+                if enviar_telegram_texto(f'V16 — {ativo}: {status}\nPreço observado R$ {preco:.2f}; gatilho original R$ {anterior["gatilho"]:.2f}\nQualidade experimental {q["qualidade"]}/100. Plano informativo, sem ordem.'):
+                    anterior['status']=status; anterior['hora']=agora.isoformat()
+        elif q['qualidade']>=75 and any(q['estrategias'].values()) and (not anterior or (agora-datetime.fromisoformat(anterior['hora'])).total_seconds()>=14400):
+            status='OBSERVACAO'; estrategias=', '.join(k for k,v in q['estrategias'].items() if v)
+            msg=(f'🔭 V16 — {ativo}: OPORTUNIDADE EM OBSERVAÇÃO\nQualidade experimental {q["qualidade"]}/100 (não é probabilidade)\nEstratégias: {estrategias}\nPreço R$ {preco:.2f}\nGatilho R$ {q["gatilho"]:.2f}\nStop R$ {q["stop"]:.2f}\nAlvo R$ {q["alvo"]:.2f}\nRisco/retorno estimado {q["rr"]:.2f}:1 após custo hipotético 0,3%\nADX {q["adx"]:.1f}; volume relativo {q["rvol"]:.2f}\nPontos: {q["fatores"]}\nAguardar gatilho original, score mínimo e MTF positivo. Expira em 24h. Sem ordem.')
+            if not _tg_pausado() and enviar_telegram_texto(msg):
+                planos[ativo]={k:q[k] for k in ('gatilho','stop','alvo')}; planos[ativo].update(status=status,hora=agora.isoformat())
+        registros.append(dict(DataHora_UTC=agora.isoformat(),Ativo=ativo,Preco=preco,Qualidade=q['qualidade'],Status=status,**q['estrategias']))
+    _salvar_tg_state(estado)
+    if registros:
+        path='pesquisa_v16.csv'; pd.DataFrame(registros).to_csv(path,mode='a',header=not os.path.exists(path),index=False)
+    print(f'V16: {len(registros)} avaliações experimentais registradas')
+    if _agora_brt().hour>=22 and estado.get('relatorio_v16')!=_agora_brt().strftime('%Y-%m-%d') and not _tg_pausado():
+        port=carregar_portfolio(); fech=port[port.Status=='FECHADO']; bruto=pd.to_numeric(fech['Lucro_R$'],errors='coerce').sum(); custos=((pd.to_numeric(fech.Preco_Compra,errors='coerce')+pd.to_numeric(fech.Preco_Venda,errors='coerce'))*pd.to_numeric(fech.Qtd,errors='coerce')*.0015).sum()
+        if enviar_telegram_texto(f'📊 V16 — relatório acumulado simulado\nFechadas: {len(fech)}\nResultado bruto R$ {bruto:.2f}\nCustos hipotéticos R$ {custos:.2f}\nLíquido estimado R$ {bruto-custos:.2f}\nNão inclui posições abertas nem tarifas reais.'):
+            estado['relatorio_v16']=_agora_brt().strftime('%Y-%m-%d'); _salvar_tg_state(estado)
+
+
 def main():
     try:
         _main_interno()
@@ -2353,7 +2355,7 @@ def _main_interno():
     processar_comandos_telegram()
 
     print("=" * 75)
-    print("🤖 ROBÔ TRADER — CICLO GITHUB ACTIONS (v15 - SIMULAÇÃO + PLANOS)")
+    print("🤖 ROBÔ TRADER — CICLO GITHUB ACTIONS (v16 - SIMULAÇÃO + PESQUISA)")
     print(f"📅 {datetime.now().strftime('%d/%m/%Y %H:%M')}")
     print(f"⚙️ Perfil: {PERFIL_ATIVO}")
     print(f"🧠 LSTM: {'TREINAR + USAR' if TREINAR_LSTM else 'USAR SALVO (ou pular)'}")
@@ -2380,9 +2382,9 @@ def _main_interno():
 
     # Planejamento v15: alertas antecipados sem abrir ou alterar posições.
     try:
-        monitorar_oportunidades_v15(tabela, dfs)
+        monitorar_v16(tabela, dfs)
     except Exception as exc:
-        print(f"⚠️ Planejamento v15 indisponível: {type(exc).__name__}: {exc}")
+        print(f"⚠️ Planejamento v16 indisponível: {type(exc).__name__}: {exc}")
 
     # Resumo informativo independente dos alertas de operações reais/simuladas.
     try:
