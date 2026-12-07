@@ -1,8 +1,8 @@
 {
   "offset": 816021487,
   "pausado": false,
-  "ultimo_ciclo": "06/12/2026 21:04",
-  "ultimo_resumo_v14": "2026-12-06-5",
+  "ultimo_ciclo": "07/12/2026 01:43",
+  "ultimo_resumo_v14": "2026-12-07-0",
   "planos_v15": {
     "BTC": {
       "status": "OBSERVACAO",
@@ -62,5 +62,5 @@
     }
   },
   "planos_v16": {},
-  "relatorio_v16": "2026-12-05"
+  "relatorio_v16": "2026-12-06"
 }
