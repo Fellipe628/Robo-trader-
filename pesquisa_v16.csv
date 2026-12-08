@@ -31,3 +31,5 @@ DataHora_UTC,Ativo,Preco,Qualidade,Status,tendencia,rompimento,pullback,reversao
 2026-12-08T00:25:30.611682+00:00,ETH,8182.17,25,SEM_PLANO,False,False,False,False
 2026-12-08T02:46:47.496952+00:00,BTC,266815.79,25,SEM_PLANO,False,False,False,False
 2026-12-08T02:46:47.496952+00:00,ETH,8130.48,25,SEM_PLANO,False,False,False,False
+2026-12-08T11:08:25.949035+00:00,BTC,270358.91,45,SEM_PLANO,False,False,False,False
+2026-12-08T11:08:25.949035+00:00,ETH,8239.82,45,SEM_PLANO,False,False,False,False
