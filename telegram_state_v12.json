@@ -1,7 +1,7 @@
 {
   "offset": 816021487,
   "pausado": false,
-  "ultimo_ciclo": "08/12/2026 00:25",
+  "ultimo_ciclo": "08/12/2026 02:46",
   "ultimo_resumo_v14": "2026-12-08-0",
   "planos_v15": {
     "BTC": {
@@ -62,5 +62,5 @@
     }
   },
   "planos_v16": {},
-  "relatorio_v16": "2026-12-06"
+  "relatorio_v16": "2026-12-07"
 }
