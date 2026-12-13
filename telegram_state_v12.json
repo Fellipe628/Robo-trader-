@@ -1,8 +1,8 @@
 {
   "offset": 816021488,
   "pausado": false,
-  "ultimo_ciclo": "13/12/2026 05:02",
-  "ultimo_resumo_v14": "2026-12-13-1",
+  "ultimo_ciclo": "13/12/2026 18:51",
+  "ultimo_resumo_v14": "2026-12-13-4",
   "planos_v15": {
     "BTC": {
       "status": "OBSERVACAO",
@@ -61,6 +61,21 @@
       "preco": 15.89
     }
   },
-  "planos_v16": {},
+  "planos_v16": {
+    "BTC": {
+      "gatilho": 276621.18649733096,
+      "stop": 270709.1115876503,
+      "alvo": 291401.37377153256,
+      "status": "OBSERVACAO",
+      "hora": "2026-12-13T18:51:51.064456+00:00"
+    },
+    "ETH": {
+      "gatilho": 8513.773692646208,
+      "stop": 8344.932386359456,
+      "alvo": 8935.876958363086,
+      "status": "OBSERVACAO",
+      "hora": "2026-12-13T18:51:51.064456+00:00"
+    }
+  },
   "relatorio_v16": "2026-12-07"
 }
