@@ -1,8 +1,8 @@
 {
   "offset": 816021488,
   "pausado": false,
-  "ultimo_ciclo": "13/12/2026 22:29",
-  "ultimo_resumo_v14": "2026-12-13-5",
+  "ultimo_ciclo": "14/12/2026 04:07",
+  "ultimo_resumo_v14": "2026-12-14-1",
   "planos_v15": {
     "BTC": {
       "status": "OBSERVACAO",
@@ -66,8 +66,8 @@
       "gatilho": 276621.18649733096,
       "stop": 270709.1115876503,
       "alvo": 291401.37377153256,
-      "status": "OBSERVACAO",
-      "hora": "2026-12-13T18:51:51.064456+00:00"
+      "status": "CANCELADO",
+      "hora": "2026-12-14T04:07:35.267603+00:00"
     },
     "ETH": {
       "gatilho": 8513.773692646208,
