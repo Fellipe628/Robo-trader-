@@ -10,3 +10,15 @@
 {"hora": "2026-12-16T12:16:39.791030+00:00", "chave": "reversao:ETH", "status": "NONE", "preco": 7935.34, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
 {"hora": "2026-12-16T12:16:39.791030+00:00", "chave": "lstm:ETH", "status": "PLAN", "preco": 7935.34, "gatilho": 7983.071979250277, "stop": 7682.527821795666, "alvo": 8734.432372886804}
 {"hora": "2026-12-16T12:16:39.791030+00:00", "chave": "combinada:ETH", "status": "NONE", "preco": 7935.34, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "tendencia:BTC", "status": "NONE", "preco": 252428.47, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "rompimento:BTC", "status": "NONE", "preco": 252428.47, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "pullback:BTC", "status": "NONE", "preco": 252428.47, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "reversao:BTC", "status": "NONE", "preco": 252428.47, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "lstm:BTC", "status": "WAIT", "preco": 252428.47, "gatilho": 255818.3413822349, "stop": 246242.001467479, "alvo": 279759.1911691247}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "combinada:BTC", "status": "NONE", "preco": 252428.47, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "tendencia:ETH", "status": "NONE", "preco": 7773.15, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "rompimento:ETH", "status": "NONE", "preco": 7773.15, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "pullback:ETH", "status": "NONE", "preco": 7773.15, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "reversao:ETH", "status": "NONE", "preco": 7773.15, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "lstm:ETH", "status": "WAIT", "preco": 7773.15, "gatilho": 7983.071979250277, "stop": 7682.527821795666, "alvo": 8734.432372886804}
+{"hora": "2026-12-16T21:22:34.144304+00:00", "chave": "combinada:ETH", "status": "NONE", "preco": 7773.15, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
