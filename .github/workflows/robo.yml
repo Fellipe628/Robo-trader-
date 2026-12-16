@@ -1,4 +1,4 @@
-name: Robo Trader v16 (monitoramento)
+name: Robo Trader v17 (monitoramento)
 
 on:
   workflow_dispatch:
@@ -13,9 +13,10 @@ on:
           - 'true'
   schedule:
     # UTC: a cada 30 minutos, e a cada 15 durante a sessão principal.
-    - cron: '0,30 0-12,20-23 * * *'
-    - cron: '*/15 13-19 * * *'
-    - cron: '0 7 * * 0'
+    - cron: '7,37 0-12,21-23 * * *'
+    - cron: '7,22,37,52 13-20 * * 1-5'
+    - cron: '7,37 13-20 * * 0,6'
+    - cron: '17 7 * * 0'
     - cron: '0 12 * * 6'
 
 permissions:
@@ -59,7 +60,7 @@ jobs:
         run: |
           # Treino automatico semanal: domingo 07:00 UTC (04:00 BRT).
           # Treino manual continua disponivel com true.
-          if [ "$INPUT_TREINO" = "true" ] || [ "$SCHEDULE" = "0 7 * * 0" ]; then
+          if [ "$INPUT_TREINO" = "true" ] || [ "$SCHEDULE" = "17 7 * * 0" ]; then
             echo "treinar=true" >> "$GITHUB_OUTPUT"
           else
             echo "treinar=false" >> "$GITHUB_OUTPUT"
@@ -94,6 +95,8 @@ jobs:
           git config user.name "robo-trader-bot"
           git config user.email "bot@robo-trader.local"
           for arquivo in \
+            estado_v17.json \
+            eventos_v17.jsonl \
             pesquisa_v16.csv \
             portfolio_v12.csv \
             historico_sinais_v12.csv \
@@ -111,5 +114,5 @@ jobs:
             echo "Nenhuma alteracao para salvar."
             exit 0
           fi
-          git commit -m "Atualiza dados de acompanhamento v12 [skip ci]"
+          git commit -m "Atualiza dados de acompanhamento v17 [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
