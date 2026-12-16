@@ -39,7 +39,7 @@ def auditar(df):
         cols=[f'Preco_apos_{h}h',f'Retorno_{h}h_pct',f'Acerto_direcional_{h}h',f'LSTM_acerto_{h}h',f'Atraso_{h}h_min']
         for col in cols:d[col]=np.nan
         for _,g in d.assign(_t=datas,_p=p).dropna(subset=['_t','_p']).query('_p > 0').groupby('Ativo'):
-            g=g.sort_values('_t'); ts=g._t.astype('int64').to_numpy(); prices=g._p.to_numpy(); ids=g.index.to_numpy(); targets=ts+h*3600*10**9; js=np.searchsorted(ts,targets)
+            g=g.sort_values('_t'); ts=g._t.astype('datetime64[ns, UTC]').astype('int64').to_numpy(); prices=g._p.to_numpy(); ids=g.index.to_numpy(); targets=ts+h*3600*10**9; js=np.searchsorted(ts,targets)
             for k,j in enumerate(js):
                 if j>=len(ts):continue
                 atraso=(ts[j]-targets[k])/60e9

@@ -8,6 +8,7 @@ import time
 import requests
 import pandas as pd
 from inteligencia_v16 import avaliar, auditar
+from pesquisa_v17 import run as pesquisa_v17
 import json
 from datetime import datetime, timezone, timedelta
 
@@ -441,7 +442,7 @@ def _resumo_auditoria_sinais(df):
 
 def salvar_analise(tabela):
     linhas = []
-    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    agora = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     for _, row in tabela.iterrows():
         linhas.append({
             "DataHora":        agora,
@@ -1265,7 +1266,7 @@ def rodar_watchlist_completa(perfil=None):
     if dentro_horario:
         print(f"   ⏰ Dentro do horário de mercado (BRT {_agora_brt().strftime('%H:%M')}) — ações + cripto")
     else:
-        print(f"   🌙 Fora do horário de mercado (BRT {_agora_brt().strftime('%H:%M')}) — só cripto")
+        print(f"   🌙 Fora do horário de mercado (BRT {_agora_brt().strftime('%H:%M')}) — cripto + diagnóstico B3 sem negociação")
 
     print("   🌍 Coletando contexto macro...")
     macro_dfs = buscar_macro()
@@ -1298,7 +1299,7 @@ def rodar_watchlist_completa(perfil=None):
         time.sleep(0.3)
 
     # --- Ações: só quando o mercado está aberto (dias úteis, 09:30-18:00 BRT) ---
-    if dentro_horario:
+    if True:  # coleta B3 também fora do pregão, apenas diagnóstico
         for nome, ticker in ACOES_WATCHLIST.items():
             print(f"   🔎 {nome}")
             df = buscar_acao(ticker, periodo="2y", intervalo="1d")
@@ -1701,6 +1702,8 @@ def verificar_posicoes_abertas(tabela, dfs, perfil=None):
 
     for _, pos in abertas.iterrows():
         ativo = pos["Ativo"]
+        if not _e_cripto(ativo) and not _dentro_horario_mercado():
+            continue
         df = dfs.get(ativo)
         if df is None or df.empty:
             continue
@@ -1776,7 +1779,7 @@ def verificar_posicoes_abertas(tabela, dfs, perfil=None):
 
         # --- Stop com confirmação de 1 ciclo ---
         if preco_atual <= stop_atual:
-            if stop_esta_pendente(ativo):
+            if True:  # V17: saída simulada no primeiro preço observado abaixo do stop
                 motivo = "🛑 Stop" if stop_atual == float(pos["Stop_Inicial"] or 0) else "📉 Trailing Stop"
                 res = registrar_venda(ativo, preco_atual, motivo=motivo)
                 if res:
@@ -2355,7 +2358,7 @@ def _main_interno():
     processar_comandos_telegram()
 
     print("=" * 75)
-    print("🤖 ROBÔ TRADER — CICLO GITHUB ACTIONS (v16 - SIMULAÇÃO + PESQUISA)")
+    print("🤖 ROBÔ TRADER — CICLO GITHUB ACTIONS (v17 - SIMULAÇÃO + PESQUISA)")
     print(f"📅 {datetime.now().strftime('%d/%m/%Y %H:%M')}")
     print(f"⚙️ Perfil: {PERFIL_ATIVO}")
     print(f"🧠 LSTM: {'TREINAR + USAR' if TREINAR_LSTM else 'USAR SALVO (ou pular)'}")
@@ -2375,14 +2378,14 @@ def _main_interno():
     fechamentos = verificar_posicoes_abertas(tabela, dfs, perfil=PERFIL_ATIVO)
 
     print("\n🎯 Abrindo novas posições...\n")
-    novas = abrir_novas_posicoes(tabela, dfs, perfil=PERFIL_ATIVO)
+    novas = []  # V17: carteira legada sem novas entradas durante pesquisa independente
 
     if not tabela.empty:
-        salvar_analise(tabela)
+        salvar_analise(tabela if _dentro_horario_mercado() else tabela[tabela["Ativo"].isin(CRIPTO_WATCHLIST)])
 
     # Planejamento v15: alertas antecipados sem abrir ou alterar posições.
     try:
-        monitorar_v16(tabela, dfs)
+        pesquisa_v17(tabela, dfs, _dentro_horario_mercado(), CRIPTO_WATCHLIST, enviar_telegram_texto, _tg_pausado())
     except Exception as exc:
         print(f"⚠️ Planejamento v16 indisponível: {type(exc).__name__}: {exc}")
 
