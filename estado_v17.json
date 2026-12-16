@@ -1,0 +1,57 @@
+{
+  "last": "2026-12-16T12:16:39.791030+00:00",
+  "books": {
+    "tendencia": {
+      "cash": 500.0,
+      "closed": 0,
+      "wins": 0,
+      "net": 0.0
+    },
+    "rompimento": {
+      "cash": 500.0,
+      "closed": 0,
+      "wins": 0,
+      "net": 0.0
+    },
+    "pullback": {
+      "cash": 500.0,
+      "closed": 0,
+      "wins": 0,
+      "net": 0.0
+    },
+    "reversao": {
+      "cash": 500.0,
+      "closed": 0,
+      "wins": 0,
+      "net": 0.0
+    },
+    "lstm": {
+      "cash": 500.0,
+      "closed": 0,
+      "wins": 0,
+      "net": 0.0
+    },
+    "combinada": {
+      "cash": 500.0,
+      "closed": 0,
+      "wins": 0,
+      "net": 0.0
+    }
+  },
+  "plans": {
+    "lstm:BTC": {
+      "gatilho": 255818.3413822349,
+      "stop": 246242.001467479,
+      "alvo": 279759.1911691247,
+      "status": "PLAN",
+      "hora": "2026-12-16T12:16:39.791030+00:00"
+    },
+    "lstm:ETH": {
+      "gatilho": 7983.071979250277,
+      "stop": 7682.527821795666,
+      "alvo": 8734.432372886804,
+      "status": "PLAN",
+      "hora": "2026-12-16T12:16:39.791030+00:00"
+    }
+  }
+}
