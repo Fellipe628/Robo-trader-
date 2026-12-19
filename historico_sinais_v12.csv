@@ -907,3 +907,5 @@ DataHora,Ativo,Preco,RSI,Score,Veredito,LSTM_variacao,LSTM_tendencia,Macro_Score
 2026-12-18 21:54:26,ETH,8555.63,78.1,2,🟡 AGUARDAR,1.04,📈 ALTA,1,1,RSI 78 sobrecomprado | SMA9>SMA21 | Acima SMA50 | MACD+ | Macro +1 | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],2026-12-18 21:54:26,,,,,,,,,,
 2026-12-19 00:22:45,BTC,259004.32,68.5,1,🟡 AGUARDAR,18.6,📈 ALTA,1,1,RSI 69 sobrecomprado | SMA9>SMA21 | Abaixo SMA50 | MACD+ | Penalidade tendência | Macro +1 | LSTM +18.6% | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],2026-12-19 00:22:45,,,,,,,,,,
 2026-12-19 00:22:45,ETH,8611.07,79.1,2,🟡 AGUARDAR,0.31,📈 ALTA,1,1,RSI 79 sobrecomprado | SMA9>SMA21 | Acima SMA50 | MACD+ | Macro +1 | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],2026-12-19 00:22:45,,,,,,,,,,
+2026-12-19 05:40:15,BTC,266678.07,67.8,4,🟢 COMPRAR,15.48,📈 ALTA,1,1,RSI 68 sobrecomprado | SMA9>SMA21 | Acima SMA50 | MACD+ | Macro +1 | LSTM +15.5% | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],2026-12-19 05:40:15,,,,,,,,,,
+2026-12-19 05:40:15,ETH,8842.66,78.5,2,🟡 AGUARDAR,-1.51,📉 QUEDA,1,1,RSI 79 sobrecomprado | SMA9>SMA21 | Acima SMA50 | MACD+ | Macro +1 | MTF ALTA (2/3) [maior:↓ medio:↑ menor:↑],2026-12-19 05:40:15,,,,,,,,,,

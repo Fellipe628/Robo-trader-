@@ -418,3 +418,15 @@
 {"hora": "2026-12-19T00:22:45.849956+00:00", "chave": "reversao:ETH", "status": "NONE", "preco": 8611.07, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
 {"hora": "2026-12-19T00:22:45.849956+00:00", "chave": "lstm:ETH", "status": "HOLD", "preco": 8611.07, "gatilho": 7983.071979250277, "stop": 7682.527821795666, "alvo": 8734.432372886804, "entrada": 8040.32, "qty": 0.0062093439479402246, "spent": 50.0}
 {"hora": "2026-12-19T00:22:45.849956+00:00", "chave": "combinada:ETH", "status": "NONE", "preco": 8611.07, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "tendencia:BTC", "status": "NONE", "preco": 266678.07, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "rompimento:BTC", "status": "NONE", "preco": 266678.07, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "pullback:BTC", "status": "NONE", "preco": 266678.07, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "reversao:BTC", "status": "NONE", "preco": 266678.07, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "lstm:BTC", "status": "HOLD", "preco": 266678.07, "gatilho": 260730.11267382145, "stop": 250695.12436813323, "alvo": 285817.583438042, "entrada": 263165.09, "qty": 0.00018971023980233372, "spent": 49.99999999999999}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "combinada:BTC", "status": "NONE", "preco": 266678.07, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "tendencia:ETH", "status": "NONE", "preco": 8842.66, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "rompimento:ETH", "status": "NONE", "preco": 8842.66, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "pullback:ETH", "status": "NONE", "preco": 8842.66, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "reversao:ETH", "status": "NONE", "preco": 8842.66, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "lstm:ETH", "status": "EXIT", "preco": 8842.66, "gatilho": 7983.071979250277, "stop": 7682.527821795666, "alvo": 8734.432372886804, "entrada": 8040.32, "qty": 0.0062093439479402246, "spent": 50.0, "saida": 8842.66, "liquido": 4.824756678661068, "motivo": "alvo"}
+{"hora": "2026-12-19T05:40:15.877640+00:00", "chave": "combinada:ETH", "status": "NONE", "preco": 8842.66, "motivo": "sem condi\u00e7\u00e3o t\u00e9cnica ou dados v\u00e1lidos"}
