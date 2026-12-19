@@ -1,118 +1,89 @@
-name: Robo Trader v17 (monitoramento)
-
+name: Robo Trader v18 (simulacao)
 on:
   workflow_dispatch:
     inputs:
-      treinar_lstm:
-        description: 'Forcar treino do LSTM?'
-        required: false
-        default: 'false'
+      modo:
+        description: Execucao manual
+        required: true
         type: choice
-        options:
-          - 'false'
-          - 'true'
+        options: [testes, diagnostico, simular, laboratorio, replay]
+        default: testes
   schedule:
-    # UTC: a cada 30 minutos, e a cada 15 durante a sessão principal.
-    - cron: '7,37 0-12,21-23 * * *'
-    - cron: '7,22,37,52 13-20 * * 1-5'
-    - cron: '7,37 13-20 * * 0,6'
-    - cron: '17 7 * * 0'
-    - cron: '0 12 * * 6'
-
+    - cron: '7,37 13-20 * * 1-5'
+    - cron: '22,52 13-20 * * 1-5'
+    - cron: '7 0,2,4,6,8,10,12,22 * * *'
+    - cron: '7 14,16,18,20 * * 0,6'
 permissions:
   contents: write
-
 concurrency:
   group: robo-trader-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
   robo:
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'workflow_dispatch' ||
+      (vars.ATIVAR_V18 == 'SIM' &&
+      (github.event.schedule != '22,52 13-20 * * 1-5' || vars.INTERVALO_15 == 'SIM')))
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    env:
+      MODO: ${{ inputs.modo || 'simular' }}
+      PYTHONUTF8: '1'
     steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
         with:
-          python-version: '3.11'
-          cache: 'pip'
-
-      - name: Restaurar modelos LSTM v12
-        uses: actions/cache/restore@v4
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
         with:
-          path: modelos_lstm_v12
-          key: lstm-v12-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            lstm-v12-${{ github.ref_name }}-
-
-      - name: Instalar dependencias
-        run: pip install -r requirements.txt
-
-      - name: Definir modo
-        id: modo
-        shell: bash
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-          INPUT_TREINO: ${{ inputs.treinar_lstm }}
+          python-version: '3.12'
+      - name: Verificar pacote sem rede
+        if: github.event_name == 'workflow_dispatch'
+        run: python -m unittest discover -s tests -p 'test_*18.py' -v
+      - name: Replay historico sem gravacao
+        if: env.MODO == 'replay'
+        run: python replay18.py
+      - name: Avaliar resultados locais
+        if: env.MODO == 'laboratorio'
         run: |
-          # Treino automatico semanal: domingo 07:00 UTC (04:00 BRT).
-          # Treino manual continua disponivel com true.
-          if [ "$INPUT_TREINO" = "true" ] || [ "$SCHEDULE" = "17 7 * * 0" ]; then
-            echo "treinar=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "treinar=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [ "$SCHEDULE" = "0 12 * * 6" ]; then
-            echo "relatorio=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "relatorio=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Rodar robo
+          python lab18.py
+          if test -f historico_sinais_v12.csv; then python lab18.py --legado historico_sinais_v12.csv; fi
+      - name: Diagnostico sem gravacao ou mensagens
+        if: env.MODO == 'diagnostico'
+        env:
+          IMPORTAR_B3: ${{ vars.IMPORTAR_B3 }}
+        run: python robo18.py diagnostico
+      - name: Calcular simulacao
+        if: env.MODO == 'simular'
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           APITUBE_KEY: ${{ secrets.APITUBE_KEY }}
-          TREINAR_LSTM: ${{ steps.modo.outputs.treinar }}
-          MODO_RELATORIO: ${{ steps.modo.outputs.relatorio }}
-        run: python robo.py
-
-      - name: Salvar modelos LSTM v12
-        if: success() && steps.modo.outputs.treinar == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: modelos_lstm_v12
-          key: lstm-v12-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: Salvar dados de acompanhamento
-        if: success()
-        shell: bash
+          IMPORTAR_B3: ${{ vars.IMPORTAR_B3 }}
+          PAUSAR: ${{ vars.PAUSAR }}
         run: |
-          set -e
-          git config user.name "robo-trader-bot"
-          git config user.email "bot@robo-trader.local"
-          for arquivo in \
-            estado_v17.json \
-            eventos_v17.jsonl \
-            pesquisa_v16.csv \
-            portfolio_v12.csv \
-            historico_sinais_v12.csv \
-            cooldowns_v12.csv \
-            circuit_breaker_v12.json \
-            stops_pendentes_v12.csv \
-            reversoes_pendentes_v12.csv \
-            telegram_state_v12.json \
-            radar_noticias_v12.json; do
-            if [ -f "$arquivo" ]; then
-              git add -- "$arquivo"
-            fi
-          done
-          if git diff --cached --quiet; then
-            echo "Nenhuma alteracao para salvar."
-            exit 0
+          rc=0
+          python robo18.py simular || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then exit "$rc"; fi
+          echo "COLETA=$rc" >> "$GITHUB_ENV"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- dados18/estado.json dados18/*.jsonl
+          git commit -m 'Simulacao v18 [skip ci]'
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: Telegram somente depois de salvar
+        if: success() && env.MODO == 'simular'
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          rc=0
+          python robo18.py enviar || rc=$?
+          git add -- dados18/estado.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Entrega v18 [skip ci]'
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
-          git commit -m "Atualiza dados de acompanhamento v17 [skip ci]"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          exit "$COLETA"
+
