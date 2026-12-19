@@ -1,0 +1,72 @@
+ROBÔ TRADER V18   |   INSTALAÇÃO NO WINDOWS 11 E GITHUB
+Felipe • edição de 19/12/2026 • somente simulação, em reais
+
+O QUE VAI MUDAR
+
+O arquivo .github/workflows/robo.yml passa a chamar robo18.py. As versões antigas do Python, seus modelos, históricos e configurações continuam no repositório, mas o fluxo novo não roda o código antigo. Não copie pastas de outro ZIP. A v18 é autônoma e roda no GitHub mesmo com o PC desligado. A primeira instalação substitui apenas o arquivo de agendamento se os demais nomes forem novos.
+
+A v18 usa uma carteira de pesquisa de R$ 500 compartilhada entre B3 e cripto. Começa vazia por padrão. As seis carteiras experimentais v17 ficam arquivadas. Não existe conexão com corretora. Os comandos de conversa do Telegram da versão antiga deixam de funcionar. A pausa agora fica no GitHub. Não envie senhas ou tokens pelo chat.
+
+1   BACKUP E CONFERÊNCIA
+
+1.1 Entre em https://github.com/Fellipe628/Robo-trader- e confirme o proprietário e a branch principal, normalmente main. Se o repositório for público, os dados simulados, as posições e o histórico gravados também poderão ficar públicos. Prefira ambiente privado para dados não públicos e confira a cota antes de ativar.
+
+1.2 Na aba Code, clique no botão verde Code > Download ZIP. No Explorador, abra Downloads. Renomeie o arquivo para Backup_antes_v18.zip e guarde fora da pasta do projeto. Esse ZIP guarda os arquivos da branch. Secrets, registros do Actions e caches não vêm dentro dele.
+
+1.3 Em Actions, abra a execução mais recente da v17. Anote o identificador e a hora. Quando estiver pronto para a troca, abra Actions > Robo Trader v17 > menu de três pontos > Disable workflow. Espere a execução em andamento terminar. Durante a troca não há monitoramento. Confira se não existe outro agendamento chamando robo.py. Uma cópia antiga ativa ainda poderia mandar notícias.
+
+1.4 Em Code, confira portfolio_v12.csv nas linhas ABERTO, e estado_v17.json se existir. A cópia de 16/12 não garante a posição atual. Se precisar preservar as posições simuladas abertas da carteira antiga de ações, veja 4.3 ANTES da primeira simulação.
+
+2   COPIAR OS ARQUIVOS SEM APAGAR O HISTÓRICO
+
+2.1 Baixe Robo_Trader_v18.zip. Em Downloads, botão direito > Extrair tudo > Extrair. Abra a pasta extraída. Devem aparecer robo18.py, a pasta tests e a pasta .github. Se necessário, Explorador > Exibir > Mostrar > Itens ocultos e Extensões de nomes de arquivos.
+
+2.2 Use o GitHub Desktop em https://desktop.github.com/ . Se precisar instalar, clique em Download for Windows, abra o instalador e faça Sign in to GitHub.com com a conta do projeto. Autorize no navegador e volte ao Desktop.
+
+2.3 No GitHub Desktop, File > Clone repository > GitHub.com > Fellipe628/Robo-trader- > escolha uma pasta vazia > Clone. Se já estiver clonado, selecione o repositório no canto superior esquerdo, Current branch > main > Fetch origin > Pull origin se aparecer. Não misture alterações locais de outros trabalhos.
+
+2.4 Clique em Current branch > New branch. Digite atualizacao-v18 e escolha main como origem. Clique em Create branch. Depois Repository > Show in Explorer.
+
+2.5 Volte à pasta extraída no passo 2.1. Selecione o conteúdo inteiro, incluindo .github e tests, copie com Ctrl+C. Cole com Ctrl+V na raiz do repositório, ao lado do antigo robo.py. Se o Windows perguntar, mescle as pastas e substitua .github/workflows/robo.yml. Não exclua a pasta .github nem o repositório. Se outros arquivos com o mesmo nome já tiverem suas próprias alterações, confira o comparativo antes de publicar.
+
+2.6 No GitHub Desktop abra Changes. Verifique que o agendamento está em .github/workflows/robo.yml e que não há CSV, JSON de estado, tokens, .env, modelos nem arquivo ZIP na lista. O fluxo antigo precisa aparecer como modificado. Se tudo estiver em uma subpasta Robo_Trader_v18, corrija a localização. Escreva no campo Summary "Instala simulação v18" e clique em Commit to atualizacao-v18 > Publish branch.
+
+2.7 Clique em Preview Pull Request > Create Pull Request ou, no navegador, Pull requests > New pull request > base main > compare atualizacao-v18. Em Files changed confirme as alterações. Volte a Conversation > Create pull request, se necessário, depois Merge pull request > Confirm merge. Se a organização exigir revisão, siga a regra do repositório. Não force a gravação.
+
+3   CONFERIR O GITHUB
+
+3.1 Abra o repositório no navegador e clique em Settings > Secrets and variables > Actions > Secrets. Confirme os nomes TELEGRAM_TOKEN e TELEGRAM_CHAT_ID. Reutilize os da v17 no mesmo repositório. APITUBE_KEY é opcional. Se faltar algum, use New repository secret e preencha nome e valor diretamente no GitHub. Não use Variables para chaves. Não há chave de corretora.
+
+3.2 Settings > Actions > General. Verifique se a execução de Actions está permitida. O fluxo solicita contents: write para gravar dados simulados na branch principal com GITHUB_TOKEN. Regras de proteção podem bloquear o push. Não remova proteções nem coloque um token pessoal no código. Se houver bloqueio, mantenha o modo automático desligado e confira o erro em Actions.
+
+3.3 Em Settings > Secrets and variables > Actions > Variables, deixe ATIVAR_V18 ausente ou com valor NAO. Em Actions > Robo Trader v18 (simulacao), clique em Enable workflow se aparecer. A ativação do workflow permite testes manuais. Os horários automáticos dependem da variável ATIVAR_V18.
+
+4   TESTAR NA ORDEM CERTA
+
+4.1 Abra Actions > Robo Trader v18 (simulacao) > Run workflow. Selecione a branch principal e o modo testes > Run workflow. Entre na execução > robo > Verificar pacote sem rede. Procure "Ran 52 tests" e "OK". Não há consultas ao mercado nem mensagens dos testes. Se o botão não aparecer, confirme o merge na branch padrão, permissão de escrita e Enable workflow.
+
+4.2 Repita Run workflow com diagnostico. Veja a etapa Diagnostico sem gravacao ou mensagens. Há consultas reais de cotações e RSS. O GitHub omite a chave APITube no diagnóstico para preservar sua cota. Este modo não persiste cache nem contador de consultas. Evite repetir desnecessariamente. Verifique os horários BRT e os avisos por ativo. No fim de semana, B3 fechada é esperado. Repita em um dia de pregão depois das 11h15 para validar as ações. Procure B3 aberta True e cotações válidas de ações além de BTC e ETH. Sem preços válidos ou com bolsa aberta sem preços B3, o processo pode terminar em código 2. Confira os logs de atraso, HTTP e disponibilidade. Não considere este resultado aprovação de cobertura.
+
+4.3 Para começar do zero não crie IMPORTAR_B3. Para aproveitar posições simuladas ABERTO de portfolio_v12.csv, confirme o CSV atual e abra Settings > Secrets and variables > Actions > Variables > New repository variable. Nome IMPORTAR_B3 e valor SIM. Repita o diagnóstico e confira Monitoradas. Só importa na primeira criação do estado, apenas ações conhecidas, até três posições inteiras que caibam no saldo. Mantém preço, saldo de unidades, stop e alvo. Reestima custos e reinicia o prazo de sete dias nessa data. Não importa operações encerradas nem posições das seis carteiras v17. Não apague o estado para reimportar.
+
+4.4 Opcionalmente execute laboratorio. Ele lê os históricos existentes sem enviar mensagens. A v18 ainda estará vazia. O modo replay consulta o último mês de dados quando disponível e compara intervalos simulados de 15 e 30 minutos. Usa consultas adicionais, portanto execute com moderação e longe de um ciclo normal. Não alimenta a carteira, não manda Telegram e não demonstra rentabilidade futura. Veja LAB.md e REVISAO.md.
+
+4.5 Para gravar, escolha simular em Run workflow. É a primeira etapa que pode enviar mensagens ao Telegram. Em Code, abra dados18 > estado.json e ciclos-AAAA-MM.jsonl. As observações e eventos aparecem quando houver dados. Verifique o passo Telegram somente depois de salvar. Sem evento, o Telegram fica em silêncio. Zero mensagens pendentes sem ter existido evento não prova que o token funciona. A confirmação real é receber o primeiro alerta ou relatório. Não se envia notícia ou mensagem artificial de teste.
+
+5   ATIVAR E CONTROLAR A FREQUÊNCIA
+
+5.1 Após a validação, Settings > Secrets and variables > Actions > Variables > New repository variable. Nome ATIVAR_V18, valor SIM > Add variable. Se já existir, use o lápis > atualize > Save changes. Use SIM em maiúsculas. Para desligar a agenda, altere para NAO. Isso interrompe inclusive os stops e relatórios automáticos.
+
+5.2 Para impedir apenas novas entradas, crie PAUSAR com valor SIM. Os ciclos continuam protegendo posições simuladas e enviando relatórios. Para retomar use NAO. Comandos /pausar, /retomar e /status do Telegram não controlam esta versão.
+
+5.3 O padrão agenda a cada 30 minutos das 10h07 às 17h37 BRT de segunda a sexta e cerca de duas em duas horas fora dessa janela. O calendário bloqueia operações da bolsa fora do pregão. O modo opcional INTERVALO_15 = SIM acrescenta ciclos nos minutos 22 e 52 de cada hora na janela principal. A última checagem pode ocorrer antes do fechamento e o GitHub pode atrasar ou perder ciclos. Não é uma proteção em tempo real. Uma falha total impede qualquer alerta até o serviço voltar.
+
+5.4 No GitHub, foto do perfil > Settings > Billing and licensing > Usage ou Metered usage > Actions. Confira o consumo de todos os repositórios e Budgets and alerts. Verifique minutos, duração e lacunas antes de escolher 15 minutos. Em dezembro de 2026 são 648 agendamentos elegíveis no padrão ou 1.016 no rápido. Com dois minutos faturáveis por execução seriam 1.296 ou 2.032 minutos, sem testes manuais, outros fluxos ou novas tentativas. Não há leitura automática da sua franquia. Não habilite cobrança adicional por engano.
+
+5.5 Conferência semanal. Em Actions compare horário previsto, início e fim. Em Code > dados18, compare registros de ciclos com b3_validos e validos. Abra a execução em vermelho para ver a causa. Se houver falha de envio, confira os secrets e se o bot foi iniciado com /start no Telegram. O próximo ciclo tenta entregar a fila válida. O mesmo identificador Ref. indica o mesmo evento. Não conclua que o serviço está íntegro só porque o Telegram ficou silencioso.
+
+6   BALANÇOS E VOLTA À VERSÃO ANTERIOR
+
+A semana vai de segunda a domingo e o mês segue o calendário de São Paulo. O próximo ciclo gravado após a virada prepara o relatório, mesmo se não houve operações. O primeiro período é sinalizado como parcial. O laboratório fica no GitHub. Em TELEGRAM.md há exemplos e interpretação dos alertas.
+
+Se precisar voltar, altere ATIVAR_V18 para NAO e aguarde o ciclo terminar. Baixe novo ZIP do estado atual. Em Pull requests > Closed, abra a atualização v18 já integrada > Revert > Create pull request. Confira Files changed e faça Merge pull request > Confirm merge se o comparativo estiver correto. Se houver conflito, restaure apenas .github/workflows/robo.yml do backup numa nova branch usando o mesmo processo do passo 2. Não recoloque CSVs antigos sobre registros novos. A versão anterior voltará a ter suas próprias regras, inclusive o envio de notícias. Para não receber essas mensagens, mantenha o workflow antigo desativado.
