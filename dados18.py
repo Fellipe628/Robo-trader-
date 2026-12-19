@@ -41,7 +41,106 @@ def _ticker(a):
     return a + ("-BRL" if a in CRIPTO else ".SA")
 
 
+# v18.1: dados publicos em reais, sem credenciais e sem envio de ordens.
+import time
+
+_MB_PARES = frozenset(("BTC-BRL", "ETH-BRL"))
+_proxima_mb = 0.0
+
+
+def _mb_get(caminho, **params):
+    """Chamadas seriadas. Aguardar mais de 1 s entre inicios de requisicoes."""
+    global _proxima_mb
+    espera = _proxima_mb - time.monotonic()
+    if espera > 0:
+        time.sleep(espera)
+    _proxima_mb = time.monotonic() + 1.1
+    url = "https://api.mercadobitcoin.net/api/v4/" + caminho + "?" + urlencode(params)
+    req = Request(url, headers={"User-Agent": "RoboTraderPesquisa/18.1", "Accept": "application/json"})
+    with urlopen(req, timeout=4) as r:
+        raw = r.read(2_000_001)
+    if len(raw) > 2_000_000:
+        raise ValueError("resposta excessiva")
+    return json.loads(raw)
+
+
+def _segundos(x):
+    # Aceita epoch inteiro em s, ms, us ou ns, nunca a hora local da coleta.
+    t = int(x)
+    while t >= 10**12:
+        t //= 1000
+    if not 10**9 <= t < 10**10:
+        raise ValueError("timestamp fora de escala")
+    return t
+
+
+def _mercado(ticker, intervalo, periodo):
+    if ticker not in _MB_PARES or (intervalo, periodo) not in (
+            ("15m", "5d"), ("15m", "1mo"), ("1d", "1y")):
+        raise ValueError("par ou janela desconhecida")
+    meta = dict(symbol=ticker, currency="BRL", dataGranularity=intervalo, fonte="MB")
+    if periodo == "5d":
+        try:
+            trades = _mb_get(ticker + "/trades", limit=100)
+            if not isinstance(trades, list):
+                raise ValueError("formato de negocios")
+            meta["negocios"] = trades
+        except Exception as exc:
+            if isinstance(exc, HTTPError) and exc.code == 429:
+                raise
+            print("MB negocios indisponiveis", ticker, type(exc).__name__, getattr(exc, "code", ""))
+    fim = int(time.time())
+    registros = {}
+    # O replay usa ate 30 dias. As execucoes normais usam somente uma pagina.
+    for _ in range(6 if periodo == "1mo" else 1):
+        try:
+            bloco = _mb_get("candles", symbol=ticker, resolution=intervalo,
+                            to=fim, countback=366 if intervalo == "1d" else 480)
+            if not isinstance(bloco, dict) or not all(isinstance(bloco.get(k), list) for k in "tohlcv"):
+                raise ValueError("formato de barras")
+            if len({len(bloco[k]) for k in "tohlcv"}) != 1:
+                raise ValueError("series desalinhadas")
+            for i, valor in enumerate(bloco["t"]):
+                ts = _segundos(valor)
+                if ts <= fim:
+                    registros[ts] = tuple(bloco[k][i] for k in "ohlcv")
+            if not registros or min(registros) >= fim:
+                break
+            fim = min(registros)-1
+        except Exception as exc:
+            if isinstance(exc, HTTPError) and exc.code == 429:
+                raise
+            print("MB barras indisponiveis", ticker, intervalo, type(exc).__name__, getattr(exc, "code", ""))
+            if periodo != "5d":
+                raise
+            break
+    tempos = sorted(registros)
+    campos = {k: [registros[t][i] for t in tempos]
+              for i,k in enumerate(("open", "high", "low", "close", "volume"))}
+    return dict(meta=meta, timestamp=tempos, indicators={"quote":[campos]})
+
+
+def _preco_mb(meta, agora):
+    if meta.get("symbol") not in _MB_PARES or meta.get("currency") != "BRL":
+        return None, 0, "identificacao MB invalida"
+    validos = []
+    for negocio in meta.get("negocios", []):
+        try:
+            t = _segundos(negocio["date"])
+            p = float(negocio["price"])
+            if 0 <= agora-t <= IDADE_MAX and math.isfinite(p) and p > 0:
+                validos.append((t, int(negocio.get("tid", 0)), p))
+        except (KeyError, ValueError, TypeError, OverflowError):
+            continue
+    if not validos:
+        return None, 0, "MB sem negocio verificavel nos ultimos 20 min"
+    t, _, p = max(validos)
+    return p, t, ""
+
+
 def _baixar(ticker, intervalo, periodo):
+    if ticker in _MB_PARES:
+        return _mercado(ticker, intervalo, periodo)
     url = "https://query1.finance.yahoo.com/v8/finance/chart/" + quote(ticker, safe="")
     params = urlencode(dict(interval=intervalo, range=periodo, includePrePost="false"))
     req = Request(url + "?" + params, headers={"User-Agent": "Mozilla/5.0 (compatible; MonitorB3/18)"})
@@ -64,7 +163,7 @@ def _lote(tarefas):
     if not tarefas:
         return {}
     pool = ThreadPoolExecutor(max_workers=5)
-    pendentes = {pool.submit(_baixar, *job): job for job in tarefas}
+    pendentes = {pool.submit(_baixar, *job): job for job in tarefas if job[0] not in _MB_PARES}
     prontos, _ = wait(pendentes, timeout=18)
     pool.shutdown(wait=False, cancel_futures=True)
     resultado = {}
@@ -74,15 +173,31 @@ def _lote(tarefas):
         except HTTPError as e:
             if e.code == 429:
                 resultado["limite"] = True
+                resultado["limite_yahoo"] = True
             print("Falha HTTP", pendentes[futuro], e.code)
         except Exception as e:
             print("Falha de coleta", pendentes[futuro], type(e).__name__)
+    for job in tarefas:
+        if job[0] not in _MB_PARES:
+            continue
+        try:
+            resultado[job] = _baixar(*job)
+        except HTTPError as exc:
+            print("Falha HTTP MB", job, exc.code)
+            if exc.code == 429:
+                resultado["limite_mb"] = True
+                resultado["limite"] = True  # sinal de interrupcao para o replay
+                break
+        except Exception as exc:
+            print("Falha MB", job, type(exc).__name__)
     return resultado
 
 
 def _cotacao(item, agora, bolsa=False):
     try:
         meta = item["meta"]
+        if meta.get("fonte") == "MB":
+            return _preco_mb(meta, agora)
         p = float(meta["regularMarketPrice"])
         t = int(meta["regularMarketTime"])
         if not math.isfinite(p) or p <= 0:
@@ -171,7 +286,9 @@ def coletar(state, now, ativos):
     alvos = [a for a in dados if a in CRIPTO or aberto]
     if not alvos:
         return dados
-    if state.get("yahoo_aguardar_ate", 0) > agora:
+    pausa_y = state.get("yahoo_aguardar_ate", 0) > agora
+    pausa_mb = state.get("mb_aguardar_ate", 0) > agora
+    if pausa_y and pausa_mb:
         for a in alvos:
             dados[a]["erro"] = "pausa do provedor após limite HTTP 429"
         return dados
@@ -190,12 +307,20 @@ def coletar(state, now, ativos):
         ambos.append(("BRL=X", "15m", "1d"))
     tarefas += ambos
     tarefas += [diario[a] for a in alvos if cache.get(a, {}).get("data") != chaves[a]]
-    recebidos = _lote(tarefas)
-    if recebidos.get("limite"):
+    tarefas = [j for j in tarefas if not (pausa_mb if j[0] in _MB_PARES else pausa_y)]
+    recebidos = _lote(tarefas) if tarefas else {}
+    if recebidos.get("limite_mb"):
+        state["mb_aguardar_ate"] = agora + 1800
+    if recebidos.get("limite_yahoo") or (recebidos.get("limite") and not recebidos.get("limite_mb")):
+        if not recebidos.get("limite_yahoo"):
+            state["mb_aguardar_ate"] = agora + 1800
         state["yahoo_aguardar_ate"] = agora + 1800
     for a in alvos:
         r = dados[a]
         bolsa = a not in CRIPTO
+        if (pausa_y if bolsa else pausa_mb):
+            r["erro"] = "pausa do provedor apos HTTP 429"
+            continue
         src = recebidos.get(intraday[a])
         p, t, erro = _cotacao(src, agora, bolsa)
         r.update(preco=p, timestamp=t, erro=erro)
@@ -217,6 +342,9 @@ def coletar(state, now, ativos):
         r["macro"] = round((sinais[0] or 0.) - (sinais[1] or 0.) * 0.5, 5) if bolsa else sinais[0] or 0.
         r["macro"] = max(-1., min(1., r["macro"]))
         faltas = [k for k in ("dias", "barras", "indice") if not r[k] and not (k == "indice" and a == "BTC")]
+        if not bolsa and src.get("meta", {}).get("fonte") == "MB":
+            print("Mercado Bitcoin", a, "BRL", round(p, 2), "| atraso (s)", agora-t,
+                  "| barras 15m", len(r["barras"]), "| dias", len(r["dias"]))
         if None in (sinais if bolsa else sinais[:1]):
             faltas.append("macro parcial")
         if faltas:
