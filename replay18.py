@@ -1,4 +1,4 @@
-"""Replay 18.3 de pesquisa. Não altera o motor, as posições ou o Telegram."""
+"""Replay 18.4 de pesquisa. Não altera o motor, as posições ou o Telegram."""
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -15,7 +15,7 @@ def grade(t, rapido=False):
         return d.minute in ((0,15,30,45) if rapido else (0,30))
     return d.minute==0 and d.hour%2==0
 
-def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None):
+def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, faixa=None):
     if passo not in (15,30,'misto','agenda30','agenda15'):
         raise ValueError('Intervalo inválido')
     s=None
@@ -34,6 +34,7 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None):
     if cache is None: cache={}
     for a,bs in series.items():
         for i,b in enumerate(bs):
+            if faixa and not faixa[0]<=b['t']<faixa[1]: continue
             t=b['t']+900
             if a not in motor.CRIPTO and not dados18.sessao(datetime.fromtimestamp(t,timezone.utc)): continue
             por_t[t][a]=i
@@ -63,12 +64,15 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None):
                 if chave not in cache:
                     cache[chave]=func(a,b,ds,idx,ctx)
                 q=cache[chave]
+                cont['CONSULTAS']+=1
                 if 'percentil_atr' in q:
+                    cont['COM_ATR']+=1
                     sinais[a]=q['percentil_atr']<=.30
                     if sinais[a]: baixa['avaliacoes']+=1
                 else: sinais[a]=False
                 return q.copy()
-            ev,obs,_=motor.ciclo(s,t,d,{},dados18.sessao(datetime.fromtimestamp(t,timezone.utc)),avaliar_uma)
+            aberto=any(a not in motor.CRIPTO for a in itens)
+            ev,obs,_=motor.ciclo(s,t,d,{},aberto,avaliar_uma)
             for e in ev:
                 a=e['ativo']
                 if e['tipo']=='PLANO':
@@ -100,7 +104,10 @@ def resumo(nome, r, detalhe=True):
     bruto=sum((e['preco']-e['entrada'])*e['qtd'] for e in saidas)
     liq=sum(e['liquido'] for e in saidas)
     print('\n',nome,'| entradas',r['cont']['ENTRADA'],'| saídas',len(saidas),'| positivas',sum(e['liquido']>0 for e in saidas))
-    print(f"R$ bruto fechado {bruto:+.2f} | custos {bruto-liq:.2f} | líquido fechado {liq:+.2f} | abertas {sum(r['abertas'].values()):+.2f} | TOTAL {r['total']:+.2f} | queda máxima {r['dd']:.2f}%")
+    print(f"R$ bruto fechado {bruto:+.2f} | custos {bruto-liq:.2f} | líquido fechado {liq:+.2f} | abertas {sum(r['abertas'].values()):+.2f} | soma dos blocos {r['total']:+.2f} | pior queda em um bloco {r['dd']:.2f}%")
+    if 'por_bloco' in r:
+        print('  Avaliações com ATR',r['cont']['COM_ATR'],'de',r['cont']['CONSULTAS'],'| com ATR por bloco',r['por_bloco'])
+        if not r['cont']['COM_ATR']: print('::warning::Sem avaliação com ATR em '+nome)
     for a,v in r['abertas'].items():
         print('  Aberta',a,round(v,2),'até',motor.local(r['ult'][a][0]).isoformat())
     print('  Planos',r['cont']['PLANO'],'| cancelamentos',dict(r['cancelamentos']),'| saídas',dict(Counter(x['motivo'] for x in saidas)))
@@ -124,7 +131,7 @@ def _esperadas(inicio, fim, bolsa):
         if not bolsa or (dados18.sessao(motor.local(t)) and dados18.sessao(motor.local(t+899))):
             yield t
 
-def janela_continua(bs,inicio,fim,mostrar=True):
+def _segmentos(bs,inicio,fim,mostrar=True):
     # Seleção só por disponibilidade, nunca por retorno. Empate favorece o trecho recente.
     grades={False:list(_esperadas(inicio,fim,False)),True:list(_esperadas(inicio,fim,True))}
     faltas=set()
@@ -159,6 +166,10 @@ def janela_continua(bs,inicio,fim,mostrar=True):
             trechos.append([t,t+900])
         else: trechos[-1][1]=t+900
         anterior_faltou=False
+    return trechos,grades,precisa_b3,precisa_cr
+
+def janela_continua(bs,inicio,fim,mostrar=True):
+    trechos,grades,precisa_b3,precisa_cr=_segmentos(bs,inicio,fim,mostrar)
     def peso(par):
         x,y=par
         n_b3=sum(x<=t<y for t in grades[True]) if precisa_b3 else 0
@@ -196,11 +207,59 @@ def _mes_mb(ticker,fim):
     q={k:[pontos[t][i] for t in tempos] for i,k in enumerate(('open','high','low','close','volume'))}
     return dados18._barras({'timestamp':tempos,'indicators':{'quote':[q]}},fim,False)
 
+def blocos(bs,inicio,fim,mostrar=True):
+    trechos,grades,b3,cr=_segmentos(bs,inicio,fim,mostrar)
+    tempos={a:[b['t'] for b in barras if inicio<=b['t']<fim] for a,barras in bs.items()}
+    faixas=[]
+    for x,y in trechos:
+        # Piso exploratório de duas horas observadas por mercado.
+        if cr and y-x<8*900: continue
+        if b3 and sum(x<=t<y for t in grades[True])<8: continue
+        if any(bisect_right(ts,y-1)-bisect_right(ts,x-1-(3 if a in motor.CRIPTO else 7)*86400)<32
+               for a,ts in tempos.items()): continue
+        faixas.append((x,y))
+    print('Blocos independentes aproveitados',len(faixas),'de',len(trechos))
+    for bolsa in (True,False):
+        if bolsa and b3 or not bolsa and cr:
+            g=grades[bolsa]
+            print('  Barras em blocos (inclui aquecimento)', 'B3' if bolsa else 'cripto',
+                  sum(x<=t<y for x,y in faixas for t in g),'de',len(g))
+    return faixas
+
+def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
+    conjunto=dict(eventos=[],abertas={},ult={},total=0.,dd=0.,por_bloco=[])
+    contadores=('recusas','cont','baixa','cancelamentos')
+    conjunto.update({k:Counter() for k in contadores})
+    for n,(x,y) in enumerate(faixas,1):
+        # Apenas histórico como aquecimento. Nenhum estado financeiro herdado.
+        ref={a:[b for b in v if x-(3 if a in motor.CRIPTO else 7)*86400<=b['t']<y]
+             for a,v in bs.items()}
+        ser={a:v for a,v in ref.items() if a!='IBOV'}
+        r=executar(ser,ds,ref,passo,func,cache,(x,y))
+        conjunto['por_bloco'].append(r['cont']['COM_ATR'])
+        for k in contadores: conjunto[k].update(r[k])
+        conjunto['eventos'].extend(r['eventos'])
+        conjunto['total']+=r['total']
+        conjunto['dd']=max(conjunto['dd'],r['dd'])
+        for a,v in r['abertas'].items():
+            chave=f'{a} (bloco {n})'
+            conjunto['abertas'][chave]=v
+            conjunto['ult'][chave]=r['ult'][a]
+    return conjunto
+
+def comparar(nome,bs,ds,faixas,passos):
+    cache={}
+    for passo in passos:
+        resumo(f'{nome} {passo}',simular_blocos(bs,ds,faixas,passo,cache))
+
 def main():
     fim=int(datetime.now(timezone.utc).timestamp())//900*900
     inicio=fim-30*86400
-    print('18.3 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
+    print('18.4 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
     print('Fechamentos, sem macro, notícias, atraso ou execução intrabar. Custo por lado',motor.C)
+    print('PESQUISA PARCIAL | R$ 500 reiniciados por bloco. Sem rentabilidade mensal.')
+    print('Lacunas separam operações. Indicadores usam barras anteriores disponíveis, inclusive antes de lacunas.')
+    print('Mínimo de 8 barras por mercado no bloco. Abertas marcadas no último preço, sem venda fictícia.')
     tudo={}; dias={}; problemas=[]
     for mercado,ativos in [('B3',[a for a in motor.ATIVOS if a not in motor.CRIPTO]),('Cripto',list(motor.CRIPTO))]:
         bolsa=mercado=='B3'
@@ -214,25 +273,25 @@ def main():
             for a,v in tickers.items()}
         ds={a:dados18._barras(res.get((tickers[a],'1d','1y')),fim,bolsa,True) for a in ativos}
         print('\nCOBERTURA',mercado)
-        faixa=janela_continua(bs,inicio,fim)
-        if not faixa or any(len(v)<24 for v in ds.values()):
-            print('Sem trecho contínuo suficiente ou histórico diário insuficiente:',mercado)
+        bs=_recortar(bs,(inicio,fim))
+        faixas=blocos(bs,inicio,fim)
+        curtos={a:len(v) for a,v in ds.items() if len(v)<24}
+        if curtos: print('Histórico diário insuficiente',curtos)
+        if not faixas: print('Sem blocos utilizáveis em',mercado)
+        if not faixas or curtos:
             problemas.append(mercado)
             continue
         tudo.update(bs); dias.update(ds)
-        ref=_recortar(bs,faixa)
-        ser={a:ref[a] for a in ativos}
-        cache={}
-        for passo in (30,'misto',15):
-            resumo(f'{mercado} {passo}',executar(ser,ds,ref,passo,cache=cache))
-    if problemas: raise SystemExit('Carteira conjunta suspensa por dados incompletos: '+str(problemas))
-    print('\nCARTEIRA ÚNICA | R$ 500. Grade aproximada, sem atrasos do GitHub.')
-    faixa=janela_continua(tudo,inicio,fim,False)
-    if not faixa: raise SystemExit('Sem sobreposição contínua válida. Não comparar agendas.')
-    print('Recorte conjunto BRT',motor.local(faixa[0]).isoformat(),'até',motor.local(faixa[1]).isoformat())
-    ref=_recortar(tudo,faixa)
-    cache={}
-    for p in ('agenda30','agenda15'):
-        resumo(p,executar({a:ref[a] for a in motor.ATIVOS},dias,ref,p,cache=cache))
+        comparar(mercado,bs,ds,faixas,(30,'misto',15))
+    if not tudo: raise SystemExit('Nenhum mercado avaliável.')
+    if problemas:
+        print('::warning::Carteira conjunta suspensa. Sem dados suficientes em '+str(problemas))
+        return
+    print('\nCARTEIRA CONJUNTA POR BLOCO | Grade aproximada, sem atrasos do GitHub.')
+    faixas=blocos(tudo,inicio,fim,False)
+    if not faixas:
+        print('::warning::Sem blocos conjuntos suficientes. Não comparar agendas.')
+        return
+    comparar('Conjunta',tudo,dias,faixas,('agenda30','agenda15'))
 
 if __name__=='__main__': main()
