@@ -1,4 +1,4 @@
-"""Replay 18.4 de pesquisa. Não altera o motor, as posições ou o Telegram."""
+"""Replay 18.5 de pesquisa. Não altera o motor, as posições ou o Telegram."""
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -31,6 +31,7 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, fa
     queda=0.
     baixa=Counter()
     sinais={}
+    filtros=Counter()
     if cache is None: cache={}
     for a,bs in series.items():
         for i,b in enumerate(bs):
@@ -59,6 +60,7 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, fa
                           dias=diarios.get(a,[])[max(0,j-200):j],
                           indice=referencia.get(ref,[])[max(0,k-8):k] if a!='BTC' else [],macro=0.)
         if d:
+            sinais.clear()
             def avaliar_uma(a,b,ds,idx,ctx):
                 chave=(a,t)
                 if chave not in cache:
@@ -79,6 +81,9 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, fa
                     s['planos'][a]['baixa_atr']=sinais.get(a,False)
                     e['baixa_atr']=sinais.get(a,False)
                 if e.get('baixa_atr'): baixa[e['tipo']]+=1
+            for o in obs:
+                if sinais.get(o['ativo']) and o['status'] in ('BLOQUEADO','AGUARDAR') and o['motivo']!='aguardar gatilho':
+                    filtros[o['motivo']]+=1
             eventos.extend(ev)
             recusas.update(o['motivo'] for o in obs if o['status'] in ('BLOQUEADO','AGUARDAR'))
             cont.update(o['status'] for o in obs)
@@ -92,7 +97,7 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, fa
     fechado=sum(x['liquido'] for x in eventos if x['tipo']=='SAIDA')
     total=fechado+sum(flut.values())
     assert isclose(total,s['caixa']+sum(x['qtd']*ult[a][1]*(1-motor.C) for a,x in s['pos'].items())-motor.INICIAL,abs_tol=1e-6)
-    return dict(eventos=eventos,recusas=recusas,cont=cont,pos=s['pos'],abertas=flut,total=total,
+    return dict(filtros=filtros,eventos=eventos,recusas=recusas,cont=cont,pos=s['pos'],abertas=flut,total=total,
                 dd=queda,baixa=baixa,cancelamentos=motivos,ult=ult)
 
 def reproduzir(series, diarios, referencia, passo=30, func=avaliar):
@@ -226,9 +231,53 @@ def blocos(bs,inicio,fim,mostrar=True):
                   sum(x<=t<y for x,y in faixas for t in g),'de',len(g))
     return faixas
 
+def medir(eventos,series):
+    """Auditoria após o bloco, sem devolver dados ao simulador."""
+    precos={a:{b['t']+900:b['c'] for b in bs} for a,bs in series.items()}
+    amostras=defaultdict(list)
+    estados={}
+    pendentes={}
+    for i,e in enumerate(eventos):
+        a=e['ativo']
+        if e['tipo']=='PLANO': pendentes[a]=i
+        elif e['tipo'] in ('CANCELADO','ENTRADA') and a in pendentes:
+            j=pendentes.pop(a)
+            if e['hora']>eventos[j]['hora']+3600: continue
+            estados[j]='confirmado' if e['tipo']=='ENTRADA' else 'cancelado por '+e['motivo']
+    for i,e in enumerate(eventos):
+        tipo=e['tipo']
+        if tipo not in ('PLANO','ENTRADA'): continue
+        a=e['ativo']
+        inicio=e['hora']
+        p=e['preco']
+        for minutos in (30,60,120):
+            fim=inicio+60*minutos
+            pontos=[precos[a].get(t) for t in range(inicio+900,fim+1,900)]
+            valor=None
+            if all(pontos):
+                valor=100*(pontos[-1]*(1-motor.C)/(p*(1+motor.C))-1)
+            amostras[tipo,minutos,'geral'].append(valor)
+            if e.get('baixa_atr'): amostras[tipo,minutos,'ATR baixo no plano'].append(valor)
+            if minutos==60 and tipo=='PLANO':
+                amostras[tipo,minutos,estados.get(i,'pendente')].append(valor)
+            if minutos==60 and tipo=='ENTRADA':
+                amostras[tipo,minutos,e['estrategia']].append(valor)
+    return amostras
+
+def auditoria(r):
+    ev=r['eventos']
+    print('  AUDITORIA | saldo de planos pendentes no fim dos blocos',
+          sum(e['tipo']=='PLANO' for e in ev)-sum(e['tipo'] in ('ENTRADA','CANCELADO') for e in ev))
+    print('  ATR baixo | filtros',r['filtros'].most_common(5),
+          '| cancelamentos',dict(Counter(e['motivo'] for e in ev if e['tipo']=='CANCELADO' and e.get('baixa_atr'))))
+    for (tipo,minutos,grupo),valores in sorted(r['amostras'].items()):
+        bons=[v for v in valores if v is not None]
+        media=f'{fmean(bons):+.3f}%' if bons else 'sem amostra'
+        print(f'  {tipo} {grupo} +{minutos}min | positivos {sum(v>0 for v in bons)}/{len(bons)} | sem janela {len(valores)-len(bons)} | média líquida {media}')
+
 def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
-    conjunto=dict(eventos=[],abertas={},ult={},total=0.,dd=0.,por_bloco=[])
-    contadores=('recusas','cont','baixa','cancelamentos')
+    conjunto=dict(eventos=[],abertas={},ult={},total=0.,dd=0.,por_bloco=[],amostras=defaultdict(list))
+    contadores=('filtros','recusas','cont','baixa','cancelamentos')
     conjunto.update({k:Counter() for k in contadores})
     for n,(x,y) in enumerate(faixas,1):
         # Apenas histórico como aquecimento. Nenhum estado financeiro herdado.
@@ -236,6 +285,8 @@ def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
              for a,v in bs.items()}
         ser={a:v for a,v in ref.items() if a!='IBOV'}
         r=executar(ser,ds,ref,passo,func,cache,(x,y))
+        for chave,valores in medir(r['eventos'],_recortar(ser,(x,y))).items():
+            conjunto['amostras'][chave].extend(valores)
         conjunto['por_bloco'].append(r['cont']['COM_ATR'])
         for k in contadores: conjunto[k].update(r[k])
         conjunto['eventos'].extend(r['eventos'])
@@ -250,16 +301,22 @@ def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
 def comparar(nome,bs,ds,faixas,passos):
     cache={}
     for passo in passos:
-        resumo(f'{nome} {passo}',simular_blocos(bs,ds,faixas,passo,cache))
+        r=simular_blocos(bs,ds,faixas,passo,cache)
+        resumo(f'{nome} {passo}',r)
+        auditoria(r)
 
 def main():
     fim=int(datetime.now(timezone.utc).timestamp())//900*900
     inicio=fim-30*86400
-    print('18.4 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
+    print('18.5 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
     print('Fechamentos, sem macro, notícias, atraso ou execução intrabar. Custo por lado',motor.C)
     print('PESQUISA PARCIAL | R$ 500 reiniciados por bloco. Sem rentabilidade mensal.')
     print('Lacunas separam operações. Indicadores usam barras anteriores disponíveis, inclusive antes de lacunas.')
     print('Mínimo de 8 barras por mercado no bloco. Abertas marcadas no último preço, sem venda fictícia.')
+    print('Auditoria posterior em 30/60/120 min desde cada fechamento, com custos, sem stop ou alvo.')
+    print('PLANO é hipótese sem confirmação. ENTRADA parte da compra simulada. Médias por evento, janelas podem se sobrepor.')
+    print('Grupos de planos em 60 min usam o estado até esse instante. Sem janela inclui blocos interrompidos.')
+    print('Sem janela = fim de bloco ou falta de barra. Não somar cenários.')
     tudo={}; dias={}; problemas=[]
     for mercado,ativos in [('B3',[a for a in motor.ATIVOS if a not in motor.CRIPTO]),('Cripto',list(motor.CRIPTO))]:
         bolsa=mercado=='B3'
