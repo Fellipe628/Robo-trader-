@@ -1,4 +1,4 @@
-"""Replay 18.6 de pesquisa. Não altera o motor, as posições ou o Telegram."""
+"""Replay 18.7 de pesquisa. Não altera o motor, as posições ou o Telegram."""
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -324,7 +324,7 @@ def auditoria(r):
         print(f'  {tipo} {grupo} +{minutos}min | positivos {sum(v>0 for v in bons)}/{len(bons)} | sem janela {len(valores)-len(bons)} | média líquida {media}')
 
 def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
-    conjunto=dict(eventos=[],abertas={},ult={},total=0.,dd=0.,por_bloco=[],posterior=defaultdict(list),amostras=defaultdict(list))
+    conjunto=dict(eventos=[],abertas={},ult={},total=0.,dd=0.,saldos=[],por_bloco=[],posterior=defaultdict(list),amostras=defaultdict(list))
     contadores=('filtros','recusas','cont','baixa','cancelamentos')
     conjunto.update({k:Counter() for k in contadores})
     for n,(x,y) in enumerate(faixas,1):
@@ -341,6 +341,7 @@ def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
         conjunto['por_bloco'].append(r['cont']['COM_ATR'])
         for k in contadores: conjunto[k].update(r[k])
         conjunto['eventos'].extend(r['eventos'])
+        conjunto['saldos'].append(r['total'])
         conjunto['total']+=r['total']
         conjunto['dd']=max(conjunto['dd'],r['dd'])
         for a,v in r['abertas'].items():
@@ -357,10 +358,61 @@ def comparar(nome,bs,ds,faixas,passos):
         auditoria(r)
         mostrar_posterior(r)
 
+# Hipótese fixada em 20/12. Só afeta o segundo braço do replay B3.
+CORTE=int(datetime(2026,12,21,tzinfo=motor.BR).timestamp())
+
+def filtrar_forca(ativo,q):
+    if ativo in motor.CRIPTO or not q['apto']: return q
+    rel=q.get('relativa')
+    if rel is None or not -float('inf')<rel<float('inf'): return dict(q,apto=False,motivo='IBOV ausente ou inválido')
+    if rel>=.001: return q
+    return dict(q,apto=False,motivo='Sem vantagem confirmada de 0,10 p.p. sobre o IBOV')
+
+def candidato(ativo,*args):
+    return filtrar_forca(ativo,avaliar(ativo,*args))
+
+def separar(faixas):
+    return [(nome,[(max(a,x),min(b,y)) for x,y in faixas if max(a,x)<min(b,y)])
+            for nome,a,b in [('exploratório',0,CORTE),('prospectivo',CORTE,2**62)]]
+
+def ensaio_b3(bs,ds,faixas):
+    print('\nCOMPARAÇÃO B3 30 MIN | A atual x B força relativa mínima de 0,10 p.p.')
+    print('Mesmos blocos e custos, caixa reiniciada. Corte em 21/12/2026 BRT. Sem escolha automática.')
+    for periodo,partes in separar(faixas):
+        partes=[(x,y) for x,y in partes if sum(1 for _ in _esperadas(x,y,True))>=8
+                and all(sum(x-7*86400<=b['t']<y for b in barras)>=32 for barras in bs.values())]
+        if not partes:
+            print(periodo,'sem blocos')
+            continue
+        print(periodo,len(partes),'blocos')
+        resultados=[]
+        for nome,func in [('A',avaliar),('B',candidato)]:
+            r=simular_blocos(bs,ds,partes,30,{},func)
+            resultados.append(r)
+            if nome=='B':
+                print('  Recusas B por índice ausente',r['recusas']['IBOV ausente ou inválido'],
+                      '| força insuficiente',r['recusas']['Sem vantagem confirmada de 0,10 p.p. sobre o IBOV'])
+            saidas=[e for e in r['eventos'] if e['tipo']=='SAIDA']
+            n=r['cont']['ENTRADA']
+            print(nome,'planos',r['cont']['PLANO'],'entradas',n,'positivas/saídas',
+                  f"{sum(e['liquido']>0 for e in saidas)}/{len(saidas)}",
+                  'abertas',len(r['abertas']),'entradas ATR baixo',r['baixa']['ENTRADA'])
+            print(f"  fechado R$ {sum(e['liquido'] for e in saidas):+.2f} | abertas R$ {sum(r['abertas'].values()):+.2f} | soma R$ {r['total']:+.2f} | pior queda por bloco {r['dd']:.2f}%")
+            janela=r['amostras']['ENTRADA',60,'geral']
+            ok=[v for v in janela if v is not None]
+            print('  após 60 min sem stop/alvo',f'{fmean(ok):+.3f}%' if ok else 'sem amostra',
+                  'avaliáveis',len(ok),'de',n)
+        a,b=resultados
+        delta=[y-x for x,y in zip(a['saldos'],b['saldos'],strict=True)]
+        print('B menos A | blocos melhores',sum(v>1e-8 for v in delta),
+              'piores',sum(v< -1e-8 for v in delta),'iguais',sum(abs(v)<=1e-8 for v in delta),
+              f'| diferença somada R$ {sum(delta):+.2f}')
+        if not b['cont']['ENTRADA']: print('B sem entradas. Nenhuma evidência de acerto.')
+
 def main():
     fim=int(datetime.now(timezone.utc).timestamp())//900*900
     inicio=fim-30*86400
-    print('18.6 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
+    print('18.7 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
     print('Fechamentos, sem macro, notícias, atraso ou execução intrabar. Custo por lado',motor.C)
     print('PESQUISA PARCIAL | R$ 500 reiniciados por bloco. Sem rentabilidade mensal.')
     print('Lacunas separam operações. Indicadores usam barras anteriores disponíveis, inclusive antes de lacunas.')
@@ -394,6 +446,7 @@ def main():
             continue
         tudo.update(bs); dias.update(ds)
         comparar(mercado,bs,ds,faixas,(30,'misto',15))
+        if bolsa: ensaio_b3(bs,ds,faixas)
     if not tudo: raise SystemExit('Nenhum mercado avaliável.')
     if problemas:
         print('::warning::Carteira conjunta suspensa. Sem dados suficientes em '+str(problemas))
