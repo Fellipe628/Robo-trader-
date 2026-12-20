@@ -1,4 +1,4 @@
-"""Replay 18.5 de pesquisa. Não altera o motor, as posições ou o Telegram."""
+"""Replay 18.6 de pesquisa. Não altera o motor, as posições ou o Telegram."""
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -32,6 +32,7 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, fa
     baixa=Counter()
     sinais={}
     filtros=Counter()
+    recusados=[]
     if cache is None: cache={}
     for a,bs in series.items():
         for i,b in enumerate(bs):
@@ -84,6 +85,8 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, fa
             for o in obs:
                 if sinais.get(o['ativo']) and o['status'] in ('BLOQUEADO','AGUARDAR') and o['motivo']!='aguardar gatilho':
                     filtros[o['motivo']]+=1
+                    if o['motivo']=='Falta confirmação compradora em 15 minutos.':
+                        recusados.append((o['ativo'],t,'ATR baixo sem confirmação'))
             eventos.extend(ev)
             recusas.update(o['motivo'] for o in obs if o['status'] in ('BLOQUEADO','AGUARDAR'))
             cont.update(o['status'] for o in obs)
@@ -97,7 +100,7 @@ def executar(series, diarios, referencia, passo=30, func=avaliar, cache=None, fa
     fechado=sum(x['liquido'] for x in eventos if x['tipo']=='SAIDA')
     total=fechado+sum(flut.values())
     assert isclose(total,s['caixa']+sum(x['qtd']*ult[a][1]*(1-motor.C) for a,x in s['pos'].items())-motor.INICIAL,abs_tol=1e-6)
-    return dict(filtros=filtros,eventos=eventos,recusas=recusas,cont=cont,pos=s['pos'],abertas=flut,total=total,
+    return dict(recusados=recusados,filtros=filtros,eventos=eventos,recusas=recusas,cont=cont,pos=s['pos'],abertas=flut,total=total,
                 dd=queda,baixa=baixa,cancelamentos=motivos,ult=ult)
 
 def reproduzir(series, diarios, referencia, passo=30, func=avaliar):
@@ -264,6 +267,51 @@ def medir(eventos,series):
                 amostras[tipo,minutos,e['estrategia']].append(valor)
     return amostras
 
+def teste_posterior(eventos,series,recusados):
+    """Janelas alinhadas à decisão. Todos os resultados são apenas descritivos."""
+    precos={a:{b['t']+900:b['c'] for b in bs} for a,bs in series.items()}
+    amostras=defaultdict(list)
+    casos=[]
+    for e in eventos:
+        if e['tipo']=='ENTRADA':
+            grupo='entrada'
+        elif e['tipo']=='CANCELADO' and e['motivo'] in ('preço acima do limite','prazo'):
+            grupo='acima do limite' if e['motivo']!='prazo' else 'prazo'
+        else: continue
+        casos.append((e['ativo'],e['hora'],grupo))
+        if e.get('baixa_atr'): casos.append((e['ativo'],e['hora'],'ATR baixo no plano / '+grupo))
+    casos.extend(recusados)
+    for a,t,grupo in casos:
+        for espera in (0,15):
+            for minutos in (30,60,120):
+                # Mesma duração de exposição para as duas hipóteses.
+                valores=[precos[a].get(k) for k in range(t,t+(espera+minutos)*60+1,900)]
+                v=None
+                if all(valores):
+                    p=valores[espera//15]
+                    v=100*(valores[-1]*(1-motor.C)/(p*(1+motor.C))-1)
+                amostras[grupo,espera,minutos].append(v)
+    return amostras
+
+def mostrar_posterior(r):
+    print('  DEPOIS DA DECISÃO | positivo/observado, sem janela e média líquida')
+    for grupo in sorted({k[0] for k in r['posterior']}):
+        pares=[]
+        for minutos in (30,60,120):
+            cedo=r['posterior'][grupo,0,minutos]
+            tarde=r['posterior'][grupo,15,minutos]
+            dif=[b-a for a,b in zip(cedo,tarde,strict=True) if a is not None and b is not None]
+            if dif: pares.append(f'{minutos}min n={len(dif)} {fmean(dif):+.3f} p.p.')
+        print('  ',grupo,'| diferença média (+15 menos imediato), mesmos casos', ' | '.join(pares) or 'sem pares')
+        for espera in (0,15):
+            itens=[]
+            for minutos in (30,60,120):
+                vs=r['posterior'][grupo,espera,minutos]
+                ok=[v for v in vs if v is not None]
+                media=f'{fmean(ok):+.3f}%' if ok else 'n/d'
+                itens.append(f'{minutos}min {sum(v>0 for v in ok)}/{len(ok)} faltam {len(vs)-len(ok)} {media}')
+            print(f'  {grupo} | início +{espera}min | '+' | '.join(itens))
+
 def auditoria(r):
     ev=r['eventos']
     print('  AUDITORIA | saldo de planos pendentes no fim dos blocos',
@@ -276,7 +324,7 @@ def auditoria(r):
         print(f'  {tipo} {grupo} +{minutos}min | positivos {sum(v>0 for v in bons)}/{len(bons)} | sem janela {len(valores)-len(bons)} | média líquida {media}')
 
 def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
-    conjunto=dict(eventos=[],abertas={},ult={},total=0.,dd=0.,por_bloco=[],amostras=defaultdict(list))
+    conjunto=dict(eventos=[],abertas={},ult={},total=0.,dd=0.,por_bloco=[],posterior=defaultdict(list),amostras=defaultdict(list))
     contadores=('filtros','recusas','cont','baixa','cancelamentos')
     conjunto.update({k:Counter() for k in contadores})
     for n,(x,y) in enumerate(faixas,1):
@@ -285,7 +333,10 @@ def simular_blocos(bs,ds,faixas,passo,cache,func=avaliar):
              for a,v in bs.items()}
         ser={a:v for a,v in ref.items() if a!='IBOV'}
         r=executar(ser,ds,ref,passo,func,cache,(x,y))
-        for chave,valores in medir(r['eventos'],_recortar(ser,(x,y))).items():
+        trecho=_recortar(ser,(x,y))
+        for chave,valores in teste_posterior(r['eventos'],trecho,r['recusados']).items():
+            conjunto['posterior'][chave].extend(valores)
+        for chave,valores in medir(r['eventos'],trecho).items():
             conjunto['amostras'][chave].extend(valores)
         conjunto['por_bloco'].append(r['cont']['COM_ATR'])
         for k in contadores: conjunto[k].update(r[k])
@@ -304,11 +355,12 @@ def comparar(nome,bs,ds,faixas,passos):
         r=simular_blocos(bs,ds,faixas,passo,cache)
         resumo(f'{nome} {passo}',r)
         auditoria(r)
+        mostrar_posterior(r)
 
 def main():
     fim=int(datetime.now(timezone.utc).timestamp())//900*900
     inicio=fim-30*86400
-    print('18.5 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
+    print('18.6 | 30 dias BRT',motor.local(inicio).isoformat(),'até',motor.local(fim).isoformat())
     print('Fechamentos, sem macro, notícias, atraso ou execução intrabar. Custo por lado',motor.C)
     print('PESQUISA PARCIAL | R$ 500 reiniciados por bloco. Sem rentabilidade mensal.')
     print('Lacunas separam operações. Indicadores usam barras anteriores disponíveis, inclusive antes de lacunas.')
@@ -317,6 +369,8 @@ def main():
     print('PLANO é hipótese sem confirmação. ENTRADA parte da compra simulada. Médias por evento, janelas podem se sobrepor.')
     print('Grupos de planos em 60 min usam o estado até esse instante. Sem janela inclui blocos interrompidos.')
     print('Sem janela = fim de bloco ou falta de barra. Não somar cenários.')
+    print('DEPOIS DA DECISÃO parte do preço observado ao entrar, cancelar ou recusar, e repete com atraso de 15 min.')
+    print('Somente referência hipotética, sem ordens ou limites de capital. Cada prazo conta desde o início indicado.')
     tudo={}; dias={}; problemas=[]
     for mercado,ativos in [('B3',[a for a in motor.ATIVOS if a not in motor.CRIPTO]),('Cripto',list(motor.CRIPTO))]:
         bolsa=mercado=='B3'
