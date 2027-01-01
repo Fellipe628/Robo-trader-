@@ -1,0 +1,2 @@
+{"hora":1798776482,"cotacao":1798776350,"ativo":"BTC","preco":283567.0,"status":"AGUARDAR","risco":1,"macro":0.0,"apto":false,"estrategia":"aguardar","regime":"lateral","motivo":"Falta confirmação compradora em 15 minutos.","radar":true,"contexto":"evento no ativo"}
+{"hora":1798776482,"cotacao":1798775514,"ativo":"ETH","preco":9148.0,"status":"AGUARDAR","risco":1,"macro":0.0,"apto":false,"estrategia":"aguardar","regime":"indefinido","motivo":"Menos de 32 barras de 15 minutos.","radar":true,"contexto":"setor de criptoativos"}
